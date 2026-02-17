@@ -50,23 +50,21 @@
 #include "demo.h"
 
 // Screens
-#include "screens/main_screen.h"
-#include "screens/settings_screen.h"
-#include "screens/select_channel_screen.h"
-#include "screens/set_unit_screen.h"
-#include "screens/set_target_screen.h"
-#include "screens/set_flow_rate_screen.h"
-
-// Styles
-#include "styles/styles.h"
+#include "init_styles.h"
 
 // System
-#include "system/type_definitions.h"
+#include "type_definitions.h"
+
+
+// SCREENS
+#include "create_screens.h"
+
 
 
 /* Public variables ----------------------------------------------------------*/
 extern SPI_HandleTypeDef hspi1; // Touch
 extern SPI_HandleTypeDef hspi3; // LCD
+
 
 
 /* Private variables ---------------------------------------------------------*/
@@ -96,6 +94,13 @@ XPT2046_ConnectionData cnt_touch = {
 
 
 
+/* Debug private variables --------------------------------------------------*/
+
+// Touch
+#if DEBUG_TOUCH
+lv_obj_t *ui_touch_marker;
+#endif // DEBUG_TOUCH
+
 
 
 /* Private function prototypes -----------------------------------------------*/
@@ -104,17 +109,11 @@ XPT2046_ConnectionData cnt_touch = {
 void lvgl_task_callback(void *argument);
 void ui_init(lv_display_t *disp);
 
-
 // TOUCH
 void touchpad_read_cb(lv_indev_t * indev, lv_indev_data_t * data);
 
 
-/* Debug private variables --------------------------------------------------*/
 
-// Touch
-#if DEBUG_TOUCH
-lv_obj_t *ui_touch_marker;
-#endif // DEBUG_TOUCH
 
 
 /**
@@ -244,58 +243,13 @@ void lvgl_task_callback(void *argument)
 	lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
 	lv_indev_set_read_cb(indev, (lv_indev_read_cb_t)touchpad_read_cb);
 
-	// Styles init
-	styles_init();
+	// Init styles
+	init_styles();
 
+	// Create screens
+	create_screens();
 
-	ui_init(lcd_disp);
-	//ui_init_test(lcd_disp);
-
-	//LVGL_Draw_TouchPenDemo(&touch1);
-
-	for(;;)
-	{
-		// The task running lv_timer_handler should have lower priority than that running `lv_tick_inc`
-		lv_timer_handler();
-		// raise the task priority of LVGL and/or reduce the handler period can improve the performance
-		osDelay(10);
-	}
-}
-
-
-/* =========================================
- *    Interfaces
- * ========================================= */
-
-void ui_init(lv_display_t *disp)
-{
-	main_screen_create();
-	settings_screen_create();
-	select_channel_screen_create();
-	set_unit_screen_create();
-	set_target_screen_create();
-	set_flow_rate_screen_create();
-
-	// Set default values on display
-
-	// MODE
-	ui_update_mode_state_label("Injection");   // Mode is Injection as default
-	ui_update_ch1_value_label_rate("0.0");     // CH1 flow is 0.0 as default
-	ui_update_ch1_unit_label_rate("ml/min");   // CH1 unit is ml/min as deafult
-	ui_update_ch2_value_label_rate("0.0");     // CH2 flow is 0.0 as default
-	ui_update_ch2_unit_label_rate("ml/min");   // CH2 unit is ml/min as deafult
-
-	// TARGET
-	ui_update_ch1_mode_label_target("Vol.");   // CH1 target mode is volume as default
-	ui_update_ch1_value_label_target("0.0");   // CH1 target value is 0.0 as default
-	ui_update_ch1_unit_label_target("ml");     // CH1 target unit is ml as default
-	ui_update_ch2_mode_label_target("Vol.");   // CH1 target mode is volume as default
-	ui_update_ch2_value_label_target("0.0");   // CH1 target value is 0.0 as default
-	ui_update_ch2_unit_label_target("ml");     // CH1 target unit is ml as default
-
-	ui_update_ch1_run_btn_icon_settings(CHANNEL_STATE__STOPPED); // CH1 start stopped as default
-	ui_update_ch2_run_btn_icon_settings(CHANNEL_STATE__STOPPED); // CH2 start stopped as default
-
+	// Load main screen
 	main_screen_load(SETTING_OPTION__NO_OPTION);
 
 
@@ -307,7 +261,61 @@ void ui_init(lv_display_t *disp)
 	lv_obj_set_style_radius(ui_touch_marker, LV_RADIUS_CIRCLE, 0);
 	lv_obj_remove_flag(ui_touch_marker, LV_OBJ_FLAG_CLICKABLE); // Do not interter touch
 #endif
+
+
+	for(;;)
+	{
+		lv_timer_handler();
+		osDelay(10);
+	}
 }
+
+
+/* =========================================
+ *    Interfaces
+ * ========================================= */
+
+//void ui_init(lv_display_t *disp)
+//{
+//	main_screen_create();
+//	settings_screen_create();
+//	select_channel_screen_create();
+//	set_unit_screen_create();
+//	set_target_screen_create();
+//	set_flow_rate_screen_create();
+//
+//	// Set default values on display
+//
+//	// MODE
+//	ui_update_mode_state_label("Injection");   // Mode is Injection as default
+//	ui_update_ch1_value_label_rate("0.0");     // CH1 flow is 0.0 as default
+//	ui_update_ch1_unit_label_rate("ml/min");   // CH1 unit is ml/min as deafult
+//	ui_update_ch2_value_label_rate("0.0");     // CH2 flow is 0.0 as default
+//	ui_update_ch2_unit_label_rate("ml/min");   // CH2 unit is ml/min as deafult
+//
+//	// TARGET
+//	ui_update_ch1_mode_label_target("Vol.");   // CH1 target mode is volume as default
+//	ui_update_ch1_value_label_target("0.0");   // CH1 target value is 0.0 as default
+//	ui_update_ch1_unit_label_target("ml");     // CH1 target unit is ml as default
+//	ui_update_ch2_mode_label_target("Vol.");   // CH1 target mode is volume as default
+//	ui_update_ch2_value_label_target("0.0");   // CH1 target value is 0.0 as default
+//	ui_update_ch2_unit_label_target("ml");     // CH1 target unit is ml as default
+//
+//	ui_update_ch1_run_btn_icon_settings(CHANNEL_STATE__STOPPED); // CH1 start stopped as default
+//	ui_update_ch2_run_btn_icon_settings(CHANNEL_STATE__STOPPED); // CH2 start stopped as default
+//
+//	main_screen_load(SETTING_OPTION__NO_OPTION);
+//
+//
+//#if DEBUG_TOUCH
+//	ui_touch_marker = lv_canvas_create(lv_screen_active());
+//	lv_obj_set_size(ui_touch_marker, 10, 10);
+//	lv_obj_set_style_bg_color(ui_touch_marker, lv_palette_main(LV_PALETTE_RED), 0);
+//	lv_obj_set_style_bg_opa(ui_touch_marker, LV_OPA_COVER, 0);
+//	lv_obj_set_style_radius(ui_touch_marker, LV_RADIUS_CIRCLE, 0);
+//	lv_obj_remove_flag(ui_touch_marker, LV_OBJ_FLAG_CLICKABLE); // Do not interter touch
+//#endif
+//}
 
 
 ///* =========================================
