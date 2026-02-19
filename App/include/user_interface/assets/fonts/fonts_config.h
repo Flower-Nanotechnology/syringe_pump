@@ -30,7 +30,7 @@ extern "C" {
 #define LV_FONT_MONTSERRAT_BOLD_14 1
 #define LV_FONT_MONTSERRAT_BOLD_16 0
 #define LV_FONT_MONTSERRAT_BOLD_18 0
-#define LV_FONT_MONTSERRAT_BOLD_20 0
+#define LV_FONT_MONTSERRAT_BOLD_20 1
 #define LV_FONT_MONTSERRAT_BOLD_22 0
 #define LV_FONT_MONTSERRAT_BOLD_24 0
 
@@ -42,7 +42,7 @@ extern "C" {
 #define LV_FONT_MONTSERRAT_SEMIBOLD_18 0
 #define LV_FONT_MONTSERRAT_SEMIBOLD_20 0
 #define LV_FONT_MONTSERRAT_SEMIBOLD_22 0
-#define LV_FONT_MONTSERRAT_SEMIBOLD_24 0
+#define LV_FONT_MONTSERRAT_SEMIBOLD_24 1
 
 
 /* Exported variables --------------------------------------------------------*/

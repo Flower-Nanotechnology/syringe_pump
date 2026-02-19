@@ -25,6 +25,7 @@ extern "C" {
 /* Exported variables --------------------------------------------------------*/
 extern lv_style_t black_text_style;
 extern lv_style_t white_text_style;
+extern lv_style_t red_text_style;
 
 
 /* Exported function prototypes ----------------------------------------------*/

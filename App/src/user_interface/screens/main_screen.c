@@ -1182,48 +1182,7 @@ static void update_ui_from_mode()
 //        lv_label_set_text(ch1_mode_label_target, mode_name); // Change the text
 //    }
 //}
-//
-//
-//void ui_update_ch1_value_label_target(const char * flow)
-//{
-//    if(ch1_value_label_target != NULL) // Check if mode_state_label obj has been initialized
-//    {
-//        lv_label_set_text(ch1_value_label_target, flow); // Change the text
-//    }
-//}
-//
-//void ui_update_ch1_unit_label_target(const char * unit)
-//{
-//    if(ch1_unit_label_target != NULL) // Check if mode_state_label obj has been initialized
-//    {
-//        lv_label_set_text(ch1_unit_label_target, unit); // Change the text
-//    }
-//}
-//
-//void ui_update_ch2_mode_label_target(const char * mode_name)
-//{
-//    if(ch2_mode_label_target != NULL) // Check if mode_state_label obj has been initialized
-//    {
-//        lv_label_set_text(ch2_mode_label_target, mode_name); // Change the text
-//    }
-//}
-//
-//
-//void ui_update_ch2_value_label_target(const char * flow)
-//{
-//    if(ch2_value_label_target != NULL) // Check if mode_state_label obj has been initialized
-//    {
-//        lv_label_set_text(ch2_value_label_target, flow); // Change the text
-//    }
-//}
-//
-//void ui_update_ch2_unit_label_target(const char * unit)
-//{
-//    if(ch2_unit_label_target != NULL) // Check if mode_state_label obj has been initialized
-//    {
-//        lv_label_set_text(ch2_unit_label_target, unit); // Change the text
-//    }
-//}
+
 
 
 /* =========================================

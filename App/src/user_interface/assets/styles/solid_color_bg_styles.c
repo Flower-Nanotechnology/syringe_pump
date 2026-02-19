@@ -1,7 +1,7 @@
 /*
  ******************************************************************************
- * @file           : decorator_styles.c
- * @brief          : Pre-defined style init function
+ * @file           : solid_color_bg_styles.c
+ * @brief          : Solid color background styles for general objects
  ******************************************************************************
  *
  * Author: Thiago Oliveira

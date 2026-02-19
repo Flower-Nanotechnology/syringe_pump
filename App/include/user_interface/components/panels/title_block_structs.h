@@ -1,7 +1,7 @@
 /*
  ******************************************************************************
- * @file           : channel_panel.h
- * @brief          : Channel panel create function with stylization
+ * @file           : title_block.h
+ * @brief          : Structs used in blocks of different types of titles
  ******************************************************************************
  *
  * Author: Thiago Oliveira
@@ -10,8 +10,8 @@
  ******************************************************************************
  */
 
-#ifndef INCLUDE_SCREENS_PANELS_TITLE_PANEL_WITH_CHANNEL_H_
-#define INCLUDE_SCREENS_PANELS_TITLE_PANEL_WITH_CHANNEL_H_
+#ifndef INCLUDE_USER_INTERFACE_COMPONENTS_PANELS_TITLE_PANEL_STRUCT_H_
+#define INCLUDE_USER_INTERFACE_COMPONENTS_PANELS_TITLE_PANEL_STRUCT_H_
 
 #ifdef __cplusplus
 extern "C" {
@@ -26,16 +26,11 @@ extern "C" {
 typedef struct {
     lv_obj_t * bg;
     lv_obj_t * label;
-} channel_panel_t;
-
-
-/* Exported function prototypes ----------------------------------------------*/
-void channel_panel_create(channel_panel_t * panel, lv_obj_t * parent);
-void channel_panel_set_text(channel_panel_t * panel, const char * text);
+} title_block_t;
 
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* INCLUDE_SCREENS_PANELS_TITLE_PANEL_WITH_CHANNEL_H_ */
+#endif /* INCLUDE_USER_INTERFACE_COMPONENTS_PANELS_TITLE_PANEL_STRUCT_H_ */

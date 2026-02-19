@@ -34,9 +34,9 @@ typedef enum {
 /* SETTING OPTION ----------------------------------------------------------------*/
 typedef enum {
 	SETTING_OPTION__NO_OPTION,
-	SETTING_OPTION__SET_UNIT,
 	SETTING_OPTION__SET_TARGET,
-	SETTING_OPTION__SET_FLOW_RATE
+	SETTING_OPTION__SET_FLOW_RATE,
+	SETTING_OPTION__SET_SYRINGE_DIAMETER,
 } setting_option_t;
 
 

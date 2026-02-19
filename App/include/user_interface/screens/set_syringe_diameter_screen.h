@@ -1,7 +1,7 @@
 /*
  ******************************************************************************
- * @file           : set_unit_screen.h
- * @brief          : Set unit screen creation, stylization and
+ * @file           : set_syringe_diamter_screen.h
+ * @brief          : Set syringe_diamter screen creation, stylization and
  *                   load functions
  ******************************************************************************
  *
@@ -11,8 +11,8 @@
  ******************************************************************************
  */
 
-#ifndef INCLUDE_SCREENS_SET_UNIT_SCREEN_H_
-#define INCLUDE_SCREENS_SET_UNIT_SCREEN_H_
+#ifndef INCLUDE_SCREENS_SET_SYRINGE_DIAMETER_SCREEN_H_
+#define INCLUDE_SCREENS_SET_SYRINGE_DIAMETER_SCREEN_H_
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,12 +24,12 @@ extern "C" {
 
 
 /* Exported functions prototypes ---------------------------------------------*/
-void set_unit_screen_create(void);
-void set_unit_screen_load(int selected_channel);
+void set_syringe_diameter_screen_create(void);
+void set_syringe_diameter_screen_load(int selected_channel);
 
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* INCLUDE_SCREENS_SET_UNIT_SCREEN_H_ */
+#endif /* INCLUDE_SCREENS_SET_SYRINGE_DIAMETER_SCREEN_H_ */

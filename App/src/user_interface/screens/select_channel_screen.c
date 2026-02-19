@@ -16,14 +16,19 @@
 
 // Screens
 #include "settings_screen.h"
-#include "set_unit_screen.h"
+#include "set_syringe_diameter_screen.h"
 #include "set_target_screen.h"
 #include "set_flow_rate_screen.h"
 
 // Styles
-#include "styles.h"
+#include "text_styles.h"
+#include "solid_color_bg_styles.h"
+
+// Fonts
+#include "fonts_config.h"
 
 // Panels
+#include "title_block_structs.h"
 #include "title_panel.h"
 
 // Buttons
@@ -37,7 +42,8 @@
 static lv_obj_t * screen;
 
 // Page title panel
-static title_panel_t title;
+static title_panel_t page_header_title;
+static title_panel_t page_header_subtitle;
 
 // Option buttons
 static lv_obj_t * ch1_btn_bg,  * ch1_btn_label,
@@ -46,7 +52,7 @@ static lv_obj_t * ch1_btn_bg,  * ch1_btn_label,
 
 
 /* Private function prototypes -----------------------------------------------*/
-static void set_unit_screen_load_cb(lv_event_t * e);
+static void set_syringe_diameter_screen_load_cb(lv_event_t * e);
 static void set_target_screen_load_cb(lv_event_t * e);
 static void set_flow_rate_screen_load_cb(lv_event_t * e);
 
@@ -59,17 +65,18 @@ void select_channel_screen_create(void)
 	screen = lv_obj_create(NULL);
 
 	/* =========================================
-	 *    BACK BUTTON
+	 *   PAGE HEADER
 	 * ========================================= */
 
+	// Back button
 	back_btn_create(screen, settings_screen_load, SETTING_OPTION__NO_OPTION);
 
+	// Title
+	title_panel_create(&page_header_title, screen, TYPOGRAPHY__TITLE);
 
-	/* =========================================
-	 *   PAGE TITLE
-	 * ========================================= */
-
-	title_panel_create(&title, screen);
+	// Subtitle
+	title_panel_create(&page_header_subtitle, screen, TYPOGRAPHY__SUBTITLE);
+	title_panel_set_text(&page_header_subtitle, "SELECT A CHANNEL");
 
 
 	/* =========================================
@@ -78,62 +85,56 @@ void select_channel_screen_create(void)
 
 	/* CHANNEL 1 BUTTON BACKGROUND -----------------------------------------------*/
 	ch1_btn_bg = lv_button_create(screen);
-
-	lv_obj_add_style(ch1_btn_bg, &blue_btn_bg_style, 0);
-
+	lv_obj_add_style(ch1_btn_bg, &primary_blue_bg_style, LV_PART_MAIN);
 	lv_obj_set_size(ch1_btn_bg, 300, 72);
 	lv_obj_set_pos(ch1_btn_bg, 10, 75);
 
 
 	/* CHANNEL 1 BUTTON LABEL ----------------------------------------------------*/
 	ch1_btn_label = lv_label_create(ch1_btn_bg);
-
 	lv_obj_remove_style_all(ch1_btn_label);
-	lv_obj_add_style(ch1_btn_label, &settings_op_btn_label_style, 0);
-
+	lv_obj_add_style(ch1_btn_label, &white_text_style, LV_PART_MAIN);
 	lv_label_set_text(ch1_btn_label, "CHANNEL 1");
+	lv_obj_set_style_text_font(ch1_btn_label, &lv_font_montserrat_semibold_24, LV_PART_MAIN);
 	lv_obj_center(ch1_btn_label);
 
 
 	/* CHANNEL 2 BUTTON BACKGROUND -----------------------------------------------*/
 	ch2_btn_bg = lv_button_create(screen);
-
-	lv_obj_add_style(ch2_btn_bg, &blue_btn_bg_style, 0);
-
+	lv_obj_add_style(ch2_btn_bg, &primary_blue_bg_style, LV_PART_MAIN);
 	lv_obj_set_size(ch2_btn_bg, 300, 72);
 	lv_obj_set_pos(ch2_btn_bg, 10, 158);
 
 
 	/* CHANNEL 2 BUTTON LABEL ----------------------------------------------------*/
 	ch2_btn_label = lv_label_create(ch2_btn_bg);
-
 	lv_obj_remove_style_all(ch2_btn_label);
-	lv_obj_add_style(ch2_btn_label, &settings_op_btn_label_style, 0);
-
+	lv_obj_add_style(ch2_btn_label, &white_text_style, LV_PART_MAIN);
 	lv_label_set_text(ch2_btn_label, "CHANNEL 2");
+	lv_obj_set_style_text_font(ch2_btn_label, &lv_font_montserrat_semibold_24, LV_PART_MAIN);
 	lv_obj_center(ch2_btn_label);
 }
 
 
 void select_channel_screen_load(int selected_setting_option)
 {
-	if (selected_setting_option == SETTING_OPTION__SET_UNIT)
+	if (selected_setting_option == SETTING_OPTION__SET_SYRINGE_DIAMETER)
 	{
-		title_panel_set_text(&title, "SET UNIT");
+		title_panel_set_text(&page_header_title, "SYRING DIAMETER");
 
-		lv_obj_add_event_cb(ch1_btn_bg, set_unit_screen_load_cb, LV_EVENT_CLICKED, (void *)CHANNEL__CH1);
-		lv_obj_add_event_cb(ch2_btn_bg, set_unit_screen_load_cb, LV_EVENT_CLICKED, (void *)CHANNEL__CH2);
+		lv_obj_add_event_cb(ch1_btn_bg, set_syringe_diameter_screen_load_cb, LV_EVENT_CLICKED, (void *)CHANNEL__CH1);
+		lv_obj_add_event_cb(ch2_btn_bg, set_syringe_diameter_screen_load_cb, LV_EVENT_CLICKED, (void *)CHANNEL__CH2);
 	}
 	else if (selected_setting_option == SETTING_OPTION__SET_TARGET)
 	{
-		title_panel_set_text(&title, "SET TARGET");
+		title_panel_set_text(&page_header_title, "TARGET");
 
 		lv_obj_add_event_cb(ch1_btn_bg, set_target_screen_load_cb, LV_EVENT_CLICKED, (void *)CHANNEL__CH1);
 		lv_obj_add_event_cb(ch2_btn_bg, set_target_screen_load_cb, LV_EVENT_CLICKED, (void *)CHANNEL__CH2);
 	}
 	else if (selected_setting_option == SETTING_OPTION__SET_FLOW_RATE)
 	{
-		title_panel_set_text(&title, "SET FLOW RATE");
+		title_panel_set_text(&page_header_title, "FLOW RATE");
 
 		lv_obj_add_event_cb(ch1_btn_bg, set_flow_rate_screen_load_cb, LV_EVENT_CLICKED, (void *)CHANNEL__CH1);
 		lv_obj_add_event_cb(ch2_btn_bg, set_flow_rate_screen_load_cb, LV_EVENT_CLICKED, (void *)CHANNEL__CH2);
@@ -152,17 +153,17 @@ void select_channel_screen_load(int selected_setting_option)
 
 /* EVENT CALLBACK FUNCTIONS ------------------------------------------------------*/
 
-static void set_unit_screen_load_cb(lv_event_t * e)
+static void set_syringe_diameter_screen_load_cb(lv_event_t * e)
 {
 	channel_t channel = (channel_t)(uintptr_t)lv_event_get_user_data(e);
 
 	if(channel == CHANNEL__CH1)
 	{
-		set_unit_screen_load(CHANNEL__CH1);
+		set_syringe_diameter_screen_load(CHANNEL__CH1);
 	}
 	else if(channel == CHANNEL__CH2)
 	{
-		set_unit_screen_load(CHANNEL__CH2);
+		set_syringe_diameter_screen_load(CHANNEL__CH2);
 	}
 }
 

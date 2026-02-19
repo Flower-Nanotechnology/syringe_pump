@@ -19,10 +19,15 @@
 #include "select_channel_screen.h"
 
 // Styles
-#include "styles.h"
+#include "solid_color_bg_styles.h"
+#include "text_styles.h"
+
+// Fonts
+#include "fonts_config.h"
 
 // Panels
 #include "title_panel.h"
+#include "title_block_structs.h"
 
 // Buttons
 #include "back_btn.h"
@@ -34,17 +39,18 @@
 /* Private variables ---------------------------------------------------------*/
 static lv_obj_t * screen;
 
-// Page title panel
-static title_panel_t title;
+// Header panel
+static title_panel_t page_header_title;
+static title_panel_t page_header_subtitle;
 
 // Option buttons
-static lv_obj_t * set_unit_btn_bg,         * set_unit_btn_label,
-			    * set_target_btn_bg,       * set_target_btn_label,
-			    * set_flow_rate_btn_bg,    * set_flow_rate_btn_label;
+static lv_obj_t * set_syring_diameter_btn_bg, * set_syring_diameter_btn_label,
+			    * set_target_btn_bg,          * set_target_btn_label,
+			    * set_flow_rate_btn_bg,       * set_flow_rate_btn_label;
 
 
 /* Private function prototypes -----------------------------------------------*/
-static void set_unit_event_cb(lv_event_t * e);
+static void set_syring_diameter_event_cb(lv_event_t * e);
 static void set_target_event_cb(lv_event_t * e);
 static void set_flow_rate_event_cb(lv_event_t * e);
 
@@ -56,82 +62,75 @@ void settings_screen_create(void)
 {
 	screen = lv_obj_create(NULL);
 
+
 	/* =========================================
-	 *    BACK BUTTON
+	 *    PAGE HEADER
 	 * ========================================= */
 
+	// Back button
 	back_btn_create(screen, main_screen_load, SETTING_OPTION__NO_OPTION);
 
+	// Title
+	title_panel_create(&page_header_title, screen, TYPOGRAPHY__TITLE);
+	title_panel_set_text(&page_header_title, "SETTINGS");
 
-	/* =========================================
-	 *    PAGE TITLE
-	 * ========================================= */
-
-	title_panel_create(&title, screen);
-	title_panel_set_text(&title, "SETTINGS");
+	// Subtitle
+	title_panel_create(&page_header_subtitle, screen, TYPOGRAPHY__SUBTITLE);
+	title_panel_set_text(&page_header_subtitle, "SELECT AN OPTION");
 
 
 	/* =========================================
 	 *    BUTTONS
 	 * ========================================= */
 
-	/* UNIT SELECTION BACKGROUND -------------------------------------------------*/
-	set_unit_btn_bg = lv_button_create(screen);
-	lv_obj_add_event_cb(set_unit_btn_bg, set_unit_event_cb, LV_EVENT_CLICKED, NULL); // Add callback
-
-	lv_obj_add_style(set_unit_btn_bg, &blue_btn_bg_style, 0);
-
-	lv_obj_set_size(set_unit_btn_bg, 300, 45);
-	lv_obj_set_pos(set_unit_btn_bg, 10, 75);
+	/* SYRING DIAMETER SELECTION BACKGROUND -------------------------------------------------*/
+	set_syring_diameter_btn_bg = lv_button_create(screen);
+	lv_obj_add_event_cb(set_syring_diameter_btn_bg, set_syring_diameter_event_cb, LV_EVENT_CLICKED, NULL); // Add callback
+	lv_obj_add_style(set_syring_diameter_btn_bg, &primary_blue_bg_style, LV_PART_MAIN);
+	lv_obj_set_size(set_syring_diameter_btn_bg, 300, 45);
+	lv_obj_set_pos(set_syring_diameter_btn_bg, 10, 185);
 
 
-	/* UNIT SELECTION LABEL ------------------------------------------------------*/
-	set_unit_btn_label = lv_label_create(set_unit_btn_bg);
-
-	lv_obj_remove_style_all(set_unit_btn_label);
-	lv_obj_add_style(set_unit_btn_label, &settings_op_btn_label_style, 0);
-
-	lv_label_set_text(set_unit_btn_label, "SET UNIT");
-	lv_obj_center(set_unit_btn_label);
+	/* SYRING DIAMETER SELECTION LABEL ------------------------------------------------------*/
+	set_syring_diameter_btn_label = lv_label_create(set_syring_diameter_btn_bg);
+	lv_obj_remove_style_all(set_syring_diameter_btn_label);
+	lv_obj_add_style(set_syring_diameter_btn_label, &white_text_style, LV_PART_MAIN);
+	lv_label_set_text(set_syring_diameter_btn_label, "SYRING DIAMETER");
+	lv_obj_set_style_text_font(set_syring_diameter_btn_label, &lv_font_montserrat_semibold_24, LV_PART_MAIN);
+	lv_obj_center(set_syring_diameter_btn_label);
 
 
 	/* SET TARGET BACKGROUND -----------------------------------------------------*/
 	set_target_btn_bg = lv_button_create(screen);
 	lv_obj_add_event_cb(set_target_btn_bg, set_target_event_cb, LV_EVENT_CLICKED, NULL); // Add callback
-
-	lv_obj_add_style(set_target_btn_bg, &blue_btn_bg_style, 0);
-
+	lv_obj_add_style(set_target_btn_bg, &primary_blue_bg_style, LV_PART_MAIN);
 	lv_obj_set_size(set_target_btn_bg, 300, 45);
-	lv_obj_set_pos(set_target_btn_bg, 10, 130);
+	lv_obj_set_pos(set_target_btn_bg, 10, 75);
 
 
 	/* SET TARGET LABEL ----------------------------------------------------------*/
 	set_target_btn_label = lv_label_create(set_target_btn_bg);
-
 	lv_obj_remove_style_all(set_target_btn_label);
-	lv_obj_add_style(set_target_btn_label, &settings_op_btn_label_style, 0);
-
-	lv_label_set_text(set_target_btn_label, "SET TARGET");
+	lv_obj_add_style(set_target_btn_label, &white_text_style, LV_PART_MAIN);
+	lv_label_set_text(set_target_btn_label, "TARGET");
+	lv_obj_set_style_text_font(set_target_btn_label, &lv_font_montserrat_semibold_24, LV_PART_MAIN);
 	lv_obj_center(set_target_btn_label);
 
 
 	/* FLOW RATE BACKGROUND ------------------------------------------------------*/
 	set_flow_rate_btn_bg = lv_button_create(screen);
 	lv_obj_add_event_cb(set_flow_rate_btn_bg, set_flow_rate_event_cb, LV_EVENT_CLICKED, NULL); // Add callback
-
-	lv_obj_add_style(set_flow_rate_btn_bg, &blue_btn_bg_style, 0);
-
+	lv_obj_add_style(set_flow_rate_btn_bg, &primary_blue_bg_style, LV_PART_MAIN);
 	lv_obj_set_size(set_flow_rate_btn_bg, 300, 45);
-	lv_obj_set_pos(set_flow_rate_btn_bg, 10, 185);
+	lv_obj_set_pos(set_flow_rate_btn_bg, 10, 130);
 
 
 	/* FLOW RATE LABEL -----------------------------------------------------------*/
 	set_flow_rate_btn_label = lv_label_create(set_flow_rate_btn_bg);
-
 	lv_obj_remove_style_all(set_flow_rate_btn_label);
-	lv_obj_add_style(set_flow_rate_btn_label, &settings_op_btn_label_style, 0);
-
-	lv_label_set_text(set_flow_rate_btn_label, "SET FLOW RATE");
+	lv_obj_add_style(set_flow_rate_btn_label, &white_text_style, LV_PART_MAIN);
+	lv_label_set_text(set_flow_rate_btn_label, "FLOW RATE");
+	lv_obj_set_style_text_font(set_flow_rate_btn_label, &lv_font_montserrat_semibold_24, LV_PART_MAIN);
 	lv_obj_center(set_flow_rate_btn_label);
 }
 
@@ -147,9 +146,9 @@ void settings_screen_load(int selected_setting_option)
 
 /* EVENT CALLBACK FUNCTIONS ------------------------------------------------------*/
 
-static void set_unit_event_cb(lv_event_t * e)
+static void set_syring_diameter_event_cb(lv_event_t * e)
 {
-	select_channel_screen_load(SETTING_OPTION__SET_UNIT);
+	select_channel_screen_load(SETTING_OPTION__SET_SYRINGE_DIAMETER);
 }
 
 static void set_target_event_cb(lv_event_t * e)

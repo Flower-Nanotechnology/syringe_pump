@@ -28,10 +28,17 @@ typedef struct {
     lv_obj_t * label;
 } title_panel_t;
 
+typedef enum {
+	TYPOGRAPHY__TITLE,
+	TYPOGRAPHY__SUBTITLE
+} typography_t;
+
 
 /* Exported function prototypes ----------------------------------------------*/
-void title_panel_create(title_panel_t * panel, lv_obj_t * parent);
-void title_panel_set_text(title_panel_t * panel, const char * text);
+void title_panel_create(
+		title_panel_t * panel, lv_obj_t * parent, int typography);
+void title_panel_set_text(
+		title_panel_t * panel, const char * text);
 
 
 #ifdef __cplusplus
