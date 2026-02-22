@@ -23,14 +23,16 @@ extern "C" {
 
 
 /* Exported variables --------------------------------------------------------*/
+extern lv_style_t black_bg_style;
+extern lv_style_t white_bg_style;
 extern lv_style_t primary_blue_bg_style;
 extern lv_style_t secondary_blue_bg_style;
-
 extern lv_style_t primary_grey_bg_style;
 extern lv_style_t secondary_grey_bg_style;
-
 extern lv_style_t red_bg_style;
 extern lv_style_t green_bg_style;
+
+extern lv_style_t transp_bg_style;
 
 
 /* Exported function prototypes ----------------------------------------------*/

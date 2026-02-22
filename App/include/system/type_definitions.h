@@ -56,6 +56,14 @@ typedef enum {
 } unit_t;
 
 
+/* PUMP MODE ---------------------------------------------------------------------*/
+typedef enum {
+	PUMP_MODE__INJECTION,
+	PUMP_MODE__MICROFLUIDICS
+} pump_modes;
+
+
+
 #ifdef __cplusplus
 }
 #endif

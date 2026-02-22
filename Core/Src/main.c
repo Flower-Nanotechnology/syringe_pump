@@ -58,6 +58,8 @@
 
 // SCREENS
 #include "create_screens.h"
+#include "main_screen.h"
+#include "set_flow_rate_screen.h"
 
 
 
@@ -250,7 +252,8 @@ void lvgl_task_callback(void *argument)
 	create_screens();
 
 	// Load main screen
-	main_screen_load(SETTING_OPTION__NO_OPTION);
+	//main_screen_load(SETTING_OPTION__NO_OPTION);
+	set_flow_rate_screen_load(CHANNEL__CH1);
 
 
 #if DEBUG_TOUCH
@@ -269,53 +272,6 @@ void lvgl_task_callback(void *argument)
 		osDelay(10);
 	}
 }
-
-
-/* =========================================
- *    Interfaces
- * ========================================= */
-
-//void ui_init(lv_display_t *disp)
-//{
-//	main_screen_create();
-//	settings_screen_create();
-//	select_channel_screen_create();
-//	set_unit_screen_create();
-//	set_target_screen_create();
-//	set_flow_rate_screen_create();
-//
-//	// Set default values on display
-//
-//	// MODE
-//	ui_update_mode_state_label("Injection");   // Mode is Injection as default
-//	ui_update_ch1_value_label_rate("0.0");     // CH1 flow is 0.0 as default
-//	ui_update_ch1_unit_label_rate("ml/min");   // CH1 unit is ml/min as deafult
-//	ui_update_ch2_value_label_rate("0.0");     // CH2 flow is 0.0 as default
-//	ui_update_ch2_unit_label_rate("ml/min");   // CH2 unit is ml/min as deafult
-//
-//	// TARGET
-//	ui_update_ch1_mode_label_target("Vol.");   // CH1 target mode is volume as default
-//	ui_update_ch1_value_label_target("0.0");   // CH1 target value is 0.0 as default
-//	ui_update_ch1_unit_label_target("ml");     // CH1 target unit is ml as default
-//	ui_update_ch2_mode_label_target("Vol.");   // CH1 target mode is volume as default
-//	ui_update_ch2_value_label_target("0.0");   // CH1 target value is 0.0 as default
-//	ui_update_ch2_unit_label_target("ml");     // CH1 target unit is ml as default
-//
-//	ui_update_ch1_run_btn_icon_settings(CHANNEL_STATE__STOPPED); // CH1 start stopped as default
-//	ui_update_ch2_run_btn_icon_settings(CHANNEL_STATE__STOPPED); // CH2 start stopped as default
-//
-//	main_screen_load(SETTING_OPTION__NO_OPTION);
-//
-//
-//#if DEBUG_TOUCH
-//	ui_touch_marker = lv_canvas_create(lv_screen_active());
-//	lv_obj_set_size(ui_touch_marker, 10, 10);
-//	lv_obj_set_style_bg_color(ui_touch_marker, lv_palette_main(LV_PALETTE_RED), 0);
-//	lv_obj_set_style_bg_opa(ui_touch_marker, LV_OPA_COVER, 0);
-//	lv_obj_set_style_radius(ui_touch_marker, LV_RADIUS_CIRCLE, 0);
-//	lv_obj_remove_flag(ui_touch_marker, LV_OBJ_FLAG_CLICKABLE); // Do not interter touch
-//#endif
-//}
 
 
 ///* =========================================

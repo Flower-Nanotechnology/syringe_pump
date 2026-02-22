@@ -47,14 +47,6 @@ void ui_update_ch1_run_btn_icon_settings(int state);
 void ui_update_ch2_run_btn_icon_settings(int state);
 
 
-
-
-typedef enum {
-	PUMP_MODE__INJECTION,
-	PUMP_MODE__MICROFLUIDICS
-} pump_modes;
-
-
 #ifdef __cplusplus
 }
 #endif
