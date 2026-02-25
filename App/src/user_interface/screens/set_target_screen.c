@@ -100,6 +100,7 @@ static char * current_target_unit_dp_options = vol_unit_dp_options;
  * ========================================= */
 
 // Keyboard
+static uint8_t current_decimals = 1;
 static bool wrong_value_alert = false;
 
 // Current target info
@@ -189,7 +190,15 @@ void set_target_screen_load(int selected_channel_option)
 
 	// Update flow rate view box
 	char str[10];
-	snprintf(str, sizeof(str), "%.4f", selected_target_value);
+
+	if (selected_target_value == 0.0)
+	{
+	    snprintf(str, sizeof(str), "%.1f", selected_target_value);
+	}
+	else
+	{
+	    snprintf(str, sizeof(str), "%.4f", selected_target_value);
+	}
 
 	strncpy(keyboard_result, str, sizeof(keyboard_result) - 1);
 	keyboard_result[sizeof(keyboard_result) - 1] = '\0';
@@ -425,6 +434,13 @@ static void keyboard_event_handler(lv_event_t * e)
 			}
     	}
 
+		// Update decimals
+		char *dot = strchr(keyboard_result, '.');
+		if(dot)
+		    current_decimals = strlen(dot + 1);
+		else
+		    current_decimals = 0;
+
 		// Convert text to double
 		char *endptr;
 
@@ -617,7 +633,15 @@ static void update_ui_post_saved(void)
 {
 	// Update flow rate view box
 	char str[10];
-	snprintf(str, sizeof(str), "%.4f", selected_target_value);
+
+	if (selected_target_value == 0.0)
+	{
+	    snprintf(str, sizeof(str), "%.1f", selected_target_value);
+	}
+	else
+	{
+	    snprintf(str, sizeof(str), "%.4f", selected_target_value);
+	}
 
 	strncpy(keyboard_result, str, sizeof(keyboard_result) - 1);
 	keyboard_result[sizeof(keyboard_result) - 1] = '\0';

@@ -174,7 +174,15 @@ void set_flow_rate_screen_load(int selected_channel_option)
 
 	// Update flow rate view box
 	char str[10];
-	snprintf(str, sizeof(str), "%.4f", selected_flow_rate);
+
+	if (selected_flow_rate == 0.0)
+	{
+	    snprintf(str, sizeof(str), "%.1f", selected_flow_rate);
+	}
+	else
+	{
+	    snprintf(str, sizeof(str), "%.4f", selected_flow_rate);
+	}
 
 	strncpy(keyboard_result, str, sizeof(keyboard_result) - 1);
 	keyboard_result[sizeof(keyboard_result) - 1] = '\0';
@@ -609,7 +617,15 @@ static void update_ui_post_saved(void)
 {
 	// Update flow rate view box
 	char str[10];
-	snprintf(str, sizeof(str), "%.4f", selected_flow_rate);
+
+	if (selected_flow_rate == 0.0)
+	{
+	    snprintf(str, sizeof(str), "%.1f", selected_flow_rate);
+	}
+	else
+	{
+	    snprintf(str, sizeof(str), "%.4f", selected_flow_rate);
+	}
 
 	strncpy(keyboard_result, str, sizeof(keyboard_result) - 1);
 	keyboard_result[sizeof(keyboard_result) - 1] = '\0';
