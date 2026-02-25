@@ -53,7 +53,7 @@
 #include "init_styles.h"
 
 // System
-#include "type_definitions.h"
+#include "type_defines.h"
 
 
 // SCREENS

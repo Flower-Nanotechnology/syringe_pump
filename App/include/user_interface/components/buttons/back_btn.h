@@ -22,24 +22,23 @@ extern "C" {
 
 /* Includes ------------------------------------------------------------------*/
 #include "lvgl.h"
+#include "btn_defines.h"
 
 
 /* type definitions ----------------------------------------------------------*/
 
-// define a pointer to a function which receiver a int as param
-typedef void (* back_btn_cb_ptr_t)(int selected_setting_option);
+typedef void (* back_btn_cb_ptr_t)(int param);
+
 
 typedef struct {
-	back_btn_cb_ptr_t cb;     // pointer to callback function
-    int op;                   // selected setting option
+	back_btn_cb_ptr_t back_btn_cb_ptr;
+	int param;
 } back_btn_cb_ctx_t;
 
 
 /* Exported functions prototypes ---------------------------------------------*/
 void back_btn_create(
-		lv_obj_t * screen,
-		back_btn_cb_ptr_t back_screen_load,
-		int selected_setting_option);
+	lv_obj_t * screen, btn_t * back_btn, back_btn_cb_ctx_t * back_btn_ctx);
 
 
 #ifdef __cplusplus

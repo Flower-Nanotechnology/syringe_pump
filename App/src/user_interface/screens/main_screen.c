@@ -27,7 +27,7 @@
 #include "fonts_config.h"
 
 // SYSTEM
-#include "type_definitions.h"
+#include "type_defines.h"
 
 // SCREENS
 #include "settings_screen.h"

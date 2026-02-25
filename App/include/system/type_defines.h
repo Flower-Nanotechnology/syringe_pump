@@ -10,8 +10,8 @@
  ******************************************************************************
  */
 
-#ifndef INCLUDE_SYSTEM_TYPE_DEFINITIONS_H_
-#define INCLUDE_SYSTEM_TYPE_DEFINITIONS_H_
+#ifndef INCLUDE_SYSTEM_TYPE_DEFINES_H_
+#define INCLUDE_SYSTEM_TYPE_DEFINES_H_
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,7 +20,8 @@ extern "C" {
 /* CHANNEL -----------------------------------------------------------------------*/
 typedef enum {
 	CHANNEL__CH1,
-	CHANNEL__CH2
+	CHANNEL__CH2,
+	CHANNEL__NO_CHANNEL
 } channel_t;
 
 
@@ -42,17 +43,34 @@ typedef enum {
 
 /* UNIT --------------------------------------------------------------------------*/
 typedef enum {
+
+	/*----- FLOW RATE -----*/
+
 	// per hour
-	UNIT__ML_PER_H,
-	UNIT__UL_PER_H,
+	UNIT__ML_PER_HOUR,
+	UNIT__UL_PER_HOUR,
 
 	// per minute
 	UNIT__ML_PER_MIN,
 	UNIT__UL_PER_MIN,
 
 	// per second
-	UNIT__ML_PER_S,
-	UNIT__UL_PER_S,
+	UNIT__ML_PER_SEC,
+	UNIT__UL_PER_SEC,
+
+
+	/*----- VOLUME -----*/
+
+	UNIT__UL,
+	UNIT__ML,
+
+
+	/*----- TIME -----*/
+
+	UNIT__SEC,
+	UNIT__MIN,
+	UNIT__HOUR
+
 } unit_t;
 
 
@@ -68,4 +86,4 @@ typedef enum {
 }
 #endif
 
-#endif /* INCLUDE_SYSTEM_TYPE_DEFINITIONS_H_ */
+#endif /* INCLUDE_SYSTEM_TYPE_DEFINES_H_ */

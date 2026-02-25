@@ -27,17 +27,22 @@
 #include "back_btn.h"
 
 // Type definitions
-#include "type_definitions.h"
+#include "type_defines.h"
 
 
 /* Private variables ---------------------------------------------------------*/
 static lv_obj_t * screen;
 
-// Header panel
+// Titles
 static title_panel_t page_header_title;
 static title_panel_t page_header_subtitle;
 
-
+// Back button
+static btn_t back_btn;
+static back_btn_cb_ctx_t back_btn_cb_ctx = {
+	.back_btn_cb_ptr = select_channel_screen_load,
+	.param = SETTING_OPTION__SET_TARGET
+};
 
 
 void set_target_screen_create(void)
@@ -46,11 +51,8 @@ void set_target_screen_create(void)
 
 
 	/* =========================================
-	 *    PAGE HEADER
+	 *    PAGE HEADER (TITLE)
 	 * ========================================= */
-
-	// Back button
-	back_btn_create(screen, select_channel_screen_load, SETTING_OPTION__SET_TARGET);
 
 	// Title
 	title_panel_create(&page_header_title, screen, TYPOGRAPHY__TITLE);
@@ -58,6 +60,15 @@ void set_target_screen_create(void)
 
 	// Subtitle
 	title_panel_create(&page_header_subtitle, screen, TYPOGRAPHY__SUBTITLE);
+
+
+	/* =========================================
+	 *    PAGE HEADER (BUTTONS)
+	 * ========================================= */
+
+	// Back button
+	back_btn_create(screen, &back_btn, &back_btn_cb_ctx);
+
 }
 
 
