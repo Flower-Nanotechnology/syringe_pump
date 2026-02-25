@@ -119,12 +119,16 @@ unit_t current_flow_unit_ch2 = UNIT__ML_PER_MIN;
 
 /* Private function prototypes -----------------------------------------------*/
 
-void create_screen(void);
+static void create_screen(void);
 
+// Button matrix (numeric keyboard) handler
 static void keyboard_event_handler(lv_event_t * e);
+
+// Drop-down
 static void vol_unit_dropdown_event_handler(lv_event_t * e);
 static void time_unit_dropdown_event_handler(lv_event_t * e);
 
+// UI Setters
 static void update_ui_unit_label(void);
 static void update_ui_post_saved(void);
 
@@ -199,7 +203,7 @@ void set_flow_rate_screen_load(int selected_channel_option)
 
 /* Creation function ---------------------------------------------------------*/
 
-void create_screen(void)
+static void create_screen(void)
 {
 	screen = lv_obj_create(NULL);
 
@@ -214,6 +218,7 @@ void create_screen(void)
 
 	// Subtitle
 	title_panel_create(&page_header_subtitle, screen, TYPOGRAPHY__SUBTITLE);
+
 
 	/* =========================================
 	 *    KEYBOARD
@@ -279,7 +284,7 @@ void create_screen(void)
 	/* UNIT LABEL ----------------------------------------------------------------*/
 	unit_label = lv_label_create(unit_bg);
 	lv_obj_set_style_text_font(unit_label, &lv_font_montserrat_semibold_20, LV_PART_MAIN);
-	lv_label_set_text(unit_label, keyboard_result);
+	lv_label_set_text(unit_label, "mL/min");
 	lv_obj_center(unit_label);
 
 
@@ -448,6 +453,7 @@ static void vol_unit_dropdown_event_handler(lv_event_t * e)
 			lv_obj_set_style_text_font(list, &lv_font_montserrat_semibold_14, LV_PART_MAIN);
 			lv_obj_set_style_border_width(list, 0, LV_PART_MAIN);
 			lv_obj_set_style_radius(list, 0, LV_PART_MAIN);
+			lv_obj_set_y(list, lv_obj_get_y(list) + 10);
 
 			// Selected option
 			lv_obj_set_style_bg_color(list, lv_color_hex(PRIMARY_GREY), LV_PART_SELECTED | LV_STATE_CHECKED);
@@ -457,6 +463,7 @@ static void vol_unit_dropdown_event_handler(lv_event_t * e)
 			lv_obj_set_style_radius(list, 0, LV_PART_SELECTED | LV_STATE_CHECKED);
 		}
 	}
+
 
     if(code == LV_EVENT_VALUE_CHANGED)
     {

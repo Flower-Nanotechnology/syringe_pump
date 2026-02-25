@@ -46,7 +46,7 @@ static lv_obj_t * screen;
 static lv_obj_t * mode_title_bg, * mode_title_label,
 				* mode_dropdown;
 
-pump_modes current_mode = PUMP_MODE__INJECTION;
+pump_mode_t current_mode = PUMP_MODE__INJECTION;
 
 
 /* =========================================

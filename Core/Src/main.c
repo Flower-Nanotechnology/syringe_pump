@@ -60,6 +60,7 @@
 #include "create_screens.h"
 #include "main_screen.h"
 #include "set_flow_rate_screen.h"
+#include "set_target_screen.h"
 
 
 
@@ -253,7 +254,7 @@ void lvgl_task_callback(void *argument)
 
 	// Load main screen
 	//main_screen_load(SETTING_OPTION__NO_OPTION);
-	set_flow_rate_screen_load(CHANNEL__CH1);
+	set_target_screen_load(CHANNEL__CH1);
 
 
 #if DEBUG_TOUCH

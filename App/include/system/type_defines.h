@@ -78,7 +78,14 @@ typedef enum {
 typedef enum {
 	PUMP_MODE__INJECTION,
 	PUMP_MODE__MICROFLUIDICS
-} pump_modes;
+} pump_mode_t;
+
+
+/* TARGET TYPE -------------------------------------------------------------------*/
+typedef enum {
+	TARGET__VOLUME,
+	TARGET__TIME
+} target_t;
 
 
 
