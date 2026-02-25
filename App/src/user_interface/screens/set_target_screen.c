@@ -35,7 +35,7 @@
 
 // Buttons
 #include "back_btn.h"
-#include "enter_btn.h"
+#include "enter_btn_target.h"
 
 // Type definitions
 #include "type_defines.h"
@@ -62,7 +62,7 @@ static back_btn_cb_ctx_t back_btn_cb_ctx = {
 
 // Enter button
 static btn_t enter_btn;
-static enter_btn_cb_ctx_t enter_btn_ctx;
+static enter_btn_target_cb_ctx_t enter_btn_ctx;
 
 // Keyboard
 static char keyboard_result[10] = "0.0";
@@ -177,13 +177,13 @@ void set_target_screen_load(int selected_channel_option)
 		title_panel_set_text(&page_header_subtitle, "CHANNEL 2");
 
 		// Update local variables - 'selected'
-		selected_target_value = current_target_value_ch2;
 		selected_target_type  = current_target_type_ch2;
+		selected_target_value = current_target_value_ch2;
 		selected_target_unit  = current_target_unit_ch2;
 
 		// Update reference to current vabiables
-		current_target_value_ptr = &current_target_value_ch2;
 		current_target_type_ptr  = &current_target_type_ch2;
+		current_target_value_ptr = &current_target_value_ch2;
 		current_target_unit_ptr  = &current_target_unit_ch2;
 	}
 
@@ -198,6 +198,17 @@ void set_target_screen_load(int selected_channel_option)
 
 	// Update unit view box
 	update_ui_unit_label();
+
+	// Define enter cb ctx
+	enter_btn_ctx.current_target_type_ptr  = current_target_type_ptr;
+	enter_btn_ctx.current_target_value_ptr  = current_target_value_ptr;
+	enter_btn_ctx.current_target_unit_ptr = current_target_unit_ptr;
+	enter_btn_ctx.selected_target_type_ptr  = &selected_target_type;
+	enter_btn_ctx.selected_target_value_ptr  = &selected_target_value;
+	enter_btn_ctx.selected_target_unit_ptr = &selected_target_unit;
+	enter_btn_ctx.update_ui_cb = update_ui_post_saved;
+	enter_btn_target_set_cb_ctx(&enter_btn, &enter_btn_ctx);
+
 
 	lv_screen_load(screen);
 }
@@ -345,7 +356,7 @@ static void create_screen(void)
 	back_btn_create(screen, &back_btn, &back_btn_cb_ctx);
 
 	// Enter button
-	enter_btn_create(screen, &enter_btn);
+	enter_btn_target_create(screen, &enter_btn);
 }
 
 

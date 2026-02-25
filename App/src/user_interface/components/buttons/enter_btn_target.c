@@ -1,18 +1,19 @@
 /*
  ******************************************************************************
- * @file           : enter_btn.c
- * @brief          : Enter button create function with stylization
+ * @file           : enter_btn_target.C
+ * @brief          : Enter button create function with stylization for target
+ *                   screen
  ******************************************************************************
  *
  * Author: Thiago Oliveira
- *   Date: Dezember, 2025
+ *   Date: February, 2025
  *
  ******************************************************************************
  */
 
 
 /* Private includes ----------------------------------------------------------*/
-#include "enter_btn.h"
+#include "enter_btn_target.h"
 
 // Styles
 #include "text_styles.h"
@@ -33,7 +34,7 @@ static void enter_btn_event_cb(lv_event_t * e);
 
 /* Exported functions --------------------------------------------------------*/
 
-void enter_btn_create(
+void enter_btn_target_create(
 	lv_obj_t * screen, btn_t * enter_btn)
 {
 	/* BACK BUTTON BACKGROUND ----------------------------------------------------*/
@@ -54,7 +55,8 @@ void enter_btn_create(
 
 
 
-void enter_btn_set_cb_ctx(btn_t * enter_btn, enter_btn_cb_ctx_t * enter_btn_ctx)
+void enter_btn_target_set_cb_ctx(
+		btn_t * enter_btn, enter_btn_target_cb_ctx_t * enter_btn_ctx)
 {
 	lv_obj_add_event_cb(enter_btn->btn, enter_btn_event_cb, LV_EVENT_CLICKED, enter_btn_ctx);
 }
@@ -68,17 +70,20 @@ void enter_btn_set_cb_ctx(btn_t * enter_btn, enter_btn_cb_ctx_t * enter_btn_ctx)
 static void enter_btn_event_cb(lv_event_t * e)
 {
 	// Get back button callback context on the heap
-	enter_btn_cb_ctx_t * ctx = lv_event_get_user_data(e);
+	enter_btn_target_cb_ctx_t * ctx = lv_event_get_user_data(e);
 
     if (ctx == NULL ||
-		ctx->current_flow_rate_ptr == NULL ||
-		ctx->current_flow_unit_ptr == NULL ||
-		ctx->selected_flow_rate == NULL ||
-        ctx->selected_flow_unit == NULL)
+		ctx->current_target_type_ptr == NULL ||
+		ctx->current_target_value_ptr == NULL ||
+		ctx->current_target_unit_ptr == NULL ||
+        ctx->selected_target_type_ptr == NULL ||
+		ctx->selected_target_value_ptr == NULL ||
+		ctx->selected_target_unit_ptr == NULL)
         return;
 
-    *(ctx->current_flow_rate_ptr) = *(ctx->selected_flow_rate);
-    *(ctx->current_flow_unit_ptr) = *(ctx->selected_flow_unit);
+    *(ctx->current_target_type_ptr) = *(ctx->selected_target_type_ptr);
+    *(ctx->current_target_value_ptr) = *(ctx->selected_target_value_ptr);
+    *(ctx->current_target_unit_ptr) = *(ctx->selected_target_unit_ptr);
 
     // Update UI
     ctx->update_ui_cb();

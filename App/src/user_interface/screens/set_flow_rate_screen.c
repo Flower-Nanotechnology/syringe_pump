@@ -36,7 +36,7 @@
 
 // Buttons
 #include "back_btn.h"
-#include "enter_btn.h"
+#include "enter_btn_flow_rate.h"
 
 // Type definitions
 #include "type_defines.h"
@@ -64,7 +64,7 @@ static back_btn_cb_ctx_t back_btn_cb_ctx = {
 
 // Enter button
 static btn_t enter_btn;
-static enter_btn_cb_ctx_t enter_btn_ctx;
+static enter_btn_flow_rate_cb_ctx_t enter_btn_ctx;
 
 // Keyboard
 static char keyboard_result[10] = "0.0";
@@ -185,12 +185,12 @@ void set_flow_rate_screen_load(int selected_channel_option)
 	update_ui_unit_label();
 
 	// Define enter cb ctx
-	enter_btn_ctx.current_flow_rate_ptr = current_flow_rate_ptr;
-	enter_btn_ctx.current_flow_unit_ptr = current_flow_unit_ptr;
-	enter_btn_ctx.selected_flow_rate = &selected_flow_rate;
-	enter_btn_ctx.selected_flow_unit = &selected_flow_unit;
+	enter_btn_ctx.current_flow_rate_ptr  = current_flow_rate_ptr;
+	enter_btn_ctx.current_flow_unit_ptr  = current_flow_unit_ptr;
+	enter_btn_ctx.selected_flow_rate_ptr = &selected_flow_rate;
+	enter_btn_ctx.selected_flow_unit_ptr = &selected_flow_unit;
 	enter_btn_ctx.update_ui_cb = update_ui_post_saved;
-	enter_btn_set_cb_ctx(&enter_btn, &enter_btn_ctx);
+	enter_btn_flow_rate_set_cb_ctx(&enter_btn, &enter_btn_ctx);
 
 
 	// Load screen
@@ -340,7 +340,7 @@ static void create_screen(void)
 	back_btn_create(screen, &back_btn, &back_btn_cb_ctx);
 
 	// Enter button
-	enter_btn_create(screen, &enter_btn);
+	enter_btn_flow_rate_create(screen, &enter_btn);
 }
 
 
