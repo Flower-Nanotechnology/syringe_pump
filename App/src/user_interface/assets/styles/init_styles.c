@@ -21,7 +21,6 @@
 
 void init_styles(void)
 {
-	styles_init();
 	solid_color_bg_styles_init();
 	text_styles_init();
 }

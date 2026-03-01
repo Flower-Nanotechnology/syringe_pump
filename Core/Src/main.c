@@ -57,10 +57,11 @@
 
 
 // SCREENS
-#include "create_screens.h"
-#include "main_screen.h"
-#include "set_flow_rate_screen.h"
-#include "set_target_screen.h"
+#include <create_screens.h>
+#include <injection/main_screen_injection_mode.h>
+#include <general/set_syringe_diameter_screen.h>
+//#include "set_flow_rate_screen.h"
+//#include "set_target_screen.h"
 
 
 
@@ -253,8 +254,9 @@ void lvgl_task_callback(void *argument)
 	create_screens();
 
 	// Load main screen
-	//main_screen_load(SETTING_OPTION__NO_OPTION);
-	set_target_screen_load(CHANNEL__CH1);
+//	main_screen_load__injection_mode__(SETTING_OPTION__NO_OPTION);
+	set_syringe_diameter_screen_load(CHANNEL__CH1);
+
 
 
 #if DEBUG_TOUCH

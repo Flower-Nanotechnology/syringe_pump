@@ -12,18 +12,22 @@
  */
 
 
+
+/* Includes ------------------------------------------------------------------*/
+#include <enter_btn_target.h>
+
+
 /* Private includes ----------------------------------------------------------*/
-#include "enter_btn_target.h"
 
 // Styles
-#include "text_styles.h"
-#include "solid_color_bg_styles.h"
+#include <text_styles.h>
+#include <solid_color_bg_styles.h>
 
 // Parameters
-#include "ui_config.h"
+#include <ui_config.h>
 
 // Type defines
-#include "type_defines.h"
+#include <type_defines.h>
 
 
 
@@ -34,8 +38,7 @@ static void enter_btn_event_cb(lv_event_t * e);
 
 /* Exported functions --------------------------------------------------------*/
 
-void enter_btn_target_create(
-	lv_obj_t * screen, btn_t * enter_btn)
+void enter_btn_target_create(lv_obj_t * screen, btn_t * enter_btn)
 {
 	/* BACK BUTTON BACKGROUND ----------------------------------------------------*/
 	enter_btn->btn = lv_button_create(screen);
@@ -58,6 +61,7 @@ void enter_btn_target_create(
 void enter_btn_target_set_cb_ctx(
 		btn_t * enter_btn, enter_btn_target_cb_ctx_t * enter_btn_ctx)
 {
+	lv_obj_remove_event_cb(enter_btn->btn, enter_btn_event_cb);
 	lv_obj_add_event_cb(enter_btn->btn, enter_btn_event_cb, LV_EVENT_CLICKED, enter_btn_ctx);
 }
 
@@ -65,7 +69,7 @@ void enter_btn_target_set_cb_ctx(
 
 
 
-/* Event callbacks -----------------------------------------------------------*/
+/* EVENT CALLBACK FUNCTIONS --------------------------------------------------*/
 
 static void enter_btn_event_cb(lv_event_t * e)
 {

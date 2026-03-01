@@ -12,18 +12,22 @@
  */
 
 
+
+/* Includes ------------------------------------------------------------------*/
+#include <enter_btn_flow_rate.h>
+
+
 /* Private includes ----------------------------------------------------------*/
-#include "enter_btn_flow_rate.h"
 
 // Styles
-#include "text_styles.h"
-#include "solid_color_bg_styles.h"
+#include <text_styles.h>
+#include <solid_color_bg_styles.h>
 
 // Parameters
-#include "ui_config.h"
+#include <ui_config.h>
 
 // Type defines
-#include "type_defines.h"
+#include <type_defines.h>
 
 
 
@@ -57,6 +61,7 @@ void enter_btn_flow_rate_create(
 
 void enter_btn_flow_rate_set_cb_ctx(btn_t * enter_btn, enter_btn_flow_rate_cb_ctx_t * enter_btn_ctx)
 {
+	lv_obj_remove_event_cb(enter_btn->btn, enter_btn_event_cb);
 	lv_obj_add_event_cb(enter_btn->btn, enter_btn_event_cb, LV_EVENT_CLICKED, enter_btn_ctx);
 }
 
@@ -78,6 +83,7 @@ static void enter_btn_event_cb(lv_event_t * e)
         ctx->selected_flow_unit_ptr == NULL)
         return;
 
+    // Save new value
     *(ctx->current_flow_rate_ptr) = *(ctx->selected_flow_rate_ptr);
     *(ctx->current_flow_unit_ptr) = *(ctx->selected_flow_unit_ptr);
 

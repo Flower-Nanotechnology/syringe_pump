@@ -1,57 +1,123 @@
 /*
  ******************************************************************************
- * @file           : main_screen.c
- * @brief          : Main screen creation, stylization and load functions
+ * @file           : main_screen_injection_mode.c
+ * @brief          : Main screen creation, stylization and load functions.
+ * 					 MODE: Injection
  ******************************************************************************
  *
  * Author: Thiago Oliveira
- *   Date: Dezember, 2025
+ *   Date: February, 2026
  *
  ******************************************************************************
  */
 
 
 
+/* Includes ------------------------------------------------------------------*/
+#include <injection/main_screen_injection_mode.h>
+
+
 /* Private includes ----------------------------------------------------------*/
-#include "main_screen.h"
+
+#include <microfluidics/main_screen_microfluidics_mode.h>
+
+// Screen
+#include <general/settings_screen.h>       // settings button
+
+// Styles
+#include <solid_color_bg_styles.h>
+#include <text_styles.h>
+#include <colors.h>
+
+// Font
+#include <fonts_config.h>
+
+// System
+#include <type_defines.h>
+
 
 #include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <errno.h>
 
-// STYLES
-#include "styles.h"
-#include "solid_color_bg_styles.h"
-#include "text_styles.h"
-#include "colors.h"
-
-// FONTS
-#include "fonts_config.h"
-
-// SYSTEM
-#include "type_defines.h"
-
-// SCREENS
-#include "settings_screen.h"
 
 
 /* Private variables ---------------------------------------------------------*/
 
+/* =========================================
+ *    LOGIC
+ * ========================================= */
+
+/* OPERATION MODE ---------------------------*/
+extern pump_mode_t current_operation_mode;
+
+
+/* MOTOR STATUS -----------------------------*/
+extern channel_state_t channel_state_ch1;
+extern channel_state_t channel_state_ch2;
+
+
+/* TARGET -----------------------------------*/
+
+// CHANNEL 1
+extern target_t current_target_type_ch1;
+extern double   current_target_value_ch1;
+extern unit_t   current_target_unit_ch1;
+
+// CHANNEL 2
+extern target_t current_target_type_ch2;
+extern double   current_target_value_ch2;
+extern unit_t   current_target_unit_ch2;
+
+// MICROFLUIDICS
+extern target_t current_target_type_uf;
+extern double   current_target_value_uf;
+extern unit_t   current_target_unit_uf;
+
+
+/* FLOW RATE --------------------------------*/
+
+// CHANNEL 1
+extern double current_flow_rate_ch1;
+extern unit_t current_flow_unit_ch1;
+
+// CHANNEL 2
+extern double current_flow_rate_ch2;
+extern unit_t current_flow_unit_ch2;
+
+// MICROFLUIDICS
+extern frr_t  current_frr;
+extern double current_tfr;
+extern unit_t current_tfr_unit;
+
+
+/* SYRING DIAMETER --------------------------*/
+extern double current_syringe_diameter_ch1;
+extern double current_syringe_diameter_ch2;
+
+
+/* SCREEN ------------------------------------*/
+extern screen_t current_screen;
+extern screen_t previous_screen;
+
+
+
+/* =========================================
+ *    USER INTERFACE
+ * ========================================= */
+
 // Screen
 static lv_obj_t * screen;
 
-/* =========================================
- *    Mode/Rate block
- * ========================================= */
 
-// Mode block
+/* MODE BLOCK -------------------------------*/
+
 static lv_obj_t * mode_title_bg, * mode_title_label,
 				* mode_dropdown;
 
-pump_mode_t current_mode = PUMP_MODE__INJECTION;
 
-
-/* =========================================
- *    Status panel block
- * ========================================= */
+/* CHANNELS STATUS BLOCK --------------------*/
 
 // CH1
 static lv_obj_t * ch1_name_bg,                 * ch1_name_label,
@@ -62,7 +128,7 @@ static lv_obj_t * ch1_name_bg,                 * ch1_name_label,
 				* ch1_flow_rate_unit_bg,       * ch1_flow_rate_unit_label,
 
 				* ch1_target_title_bg,         * ch1_target_title_label,
-				* ch1_target_selected_mode_bg, * ch1_target_selected_mode_label,
+				* ch1_target_type_bg,          * ch1_target_type_label,
 				* ch1_target_value_bg,         * ch1_target_value_label,
 				* ch1_target_unit_bg,          * ch1_target_unit_label;
 
@@ -75,24 +141,13 @@ static lv_obj_t * ch2_name_bg,                 * ch2_name_label,
 				* ch2_flow_rate_unit_bg,       * ch2_flow_rate_unit_label,
 
 				* ch2_target_title_bg,         * ch2_target_title_label,
-				* ch2_target_selected_mode_bg, * ch2_target_selected_mode_label,
+				* ch2_target_type_bg,          * ch2_target_type_label,
 				* ch2_target_value_bg,         * ch2_target_value_label,
 				* ch2_target_unit_bg,          * ch2_target_unit_label;
 
-// Microfluidcs
-static lv_obj_t * tfr_title_bg, * tfr_title_label,
-	   	   	    * tfr_value_bg, * tfr_value_label,
-				* tfr_unit_bg,  * tfr_unit_label,
 
-				* frr_title_bg, * frr_title_label,
-				* frr_value_bg, * frr_value_label;
+/* SETTINGS BLOCK --------------------------*/
 
-
-/* =========================================
- *    Settings block
- * ========================================= */
-
-// Target block
 static lv_obj_t * settings_btn, * settings_btn_icon,
 
 				* ch1_name_bg_settings,   * ch1_name_label_settings, * ch1_name_left_line, * ch1_name_right_line,
@@ -108,11 +163,24 @@ static lv_obj_t * settings_btn, * settings_btn_icon,
 
 
 /* Private function prototypes -----------------------------------------------*/
+
+/* SCREEN CREATE FUNCTION ------------------*/
 static void mode_block_create(void);
 static void status_panel_block_create(void);
 static void settings_block_create(void);
 
-// Button callbacks
+
+/* UPDATE FLOW LABELS ----------------------*/
+static void update_ui_flow_value_labels(void);
+static void update_ui_flow_unit_labels(void);
+
+/* UPDATE TARGET LABELS --------------------*/
+static void update_ui_target_type_labels(void);
+static void update_ui_target_value_labels(void);
+static void update_ui_target_unit_labels(void);
+
+
+/* BUTTON CALLBACKS ------------------------*/
 static void settings_btn_event_cb(lv_event_t * e);
 static void ch1_run_btn_event_cb(lv_event_t * e);
 static void ch1_back_btn_event_cb(lv_event_t * e);
@@ -123,20 +191,20 @@ static void ch2_forward_btn_event_cb(lv_event_t * e);
 static void ch1_btn_event_cb(lv_event_t * e);
 static void ch2_btn_event_cb(lv_event_t * e);
 
-// Dropdown callbacks
-static void event_handler(lv_event_t * e);
+/* DROP-DOWN CALLBACKS ---------------------*/
+static void mode_dropdown_event_handler(lv_event_t * e);
 
-// UI setters
+
+
+/* Exported function prototypes ----------------------------------------------*/
 void set_ch1_run_btn_icon(int state);
 void set_ch2_run_btn_icon(int state);
 
-static void update_ui_from_mode();
 
 
 
 
-
-void main_screen_create(void)
+void main_screen_create__injection_mode__(void)
 {
 	screen = lv_obj_create(NULL);
 
@@ -146,11 +214,38 @@ void main_screen_create(void)
 }
 
 
-void main_screen_load(int selected_setting_option)
+void main_screen_load__injection_mode__(int selected_setting_option)
 {
+	{	// TODO adicionar mutex
+
+		/* Update screen control variables ---------*/
+		previous_screen = current_screen;
+		current_screen = SCREEN__MAIN_SCREEN_INJECTION;
+	}
+
+
+	/* UPDATE DROP-DOWN ------------------------*/
+	lv_dropdown_set_selected(mode_dropdown, 0);
+
+	/* UPDATE FLOW RATE LABELS -----------------*/
+	update_ui_flow_value_labels();
+
+	/* UPDATE FLOW UNIT LABELS -----------------*/
+	update_ui_flow_unit_labels();
+
+	/* UPDATE TARGET TYPE LABELS ---------------*/
+	update_ui_target_type_labels();
+
+	/* UPDATE TARGET VALUE LABELS --------------*/
+	update_ui_target_value_labels();
+
+	/* UPDATE TARGET UNIT LABELS ---------------*/
+	update_ui_target_unit_labels();
+
+
+	// Load screen
 	lv_screen_load(screen);
 }
-
 
 
 
@@ -179,9 +274,9 @@ static void mode_block_create(void)
 
 	/* MODE DROPDOWN -------------------------------------------------------------*/
 	mode_dropdown = lv_dropdown_create(screen);
+	lv_dropdown_set_options(mode_dropdown, "INJECTION\n" "MICROFLUIDICS");
 	lv_obj_set_size(mode_dropdown, 219, 28);
 	lv_obj_set_pos(mode_dropdown, 91, 10);
-	lv_dropdown_set_options(mode_dropdown, "INJECTION\n" "MICROFLUIDICS");
 
 
 	// Dropdown closed
@@ -191,7 +286,7 @@ static void mode_block_create(void)
 	lv_obj_set_style_text_font(mode_dropdown, &lv_font_montserrat_bold_14, LV_PART_MAIN);
 	lv_obj_set_style_border_width(mode_dropdown, 0, LV_PART_MAIN);
 	lv_obj_set_style_radius(mode_dropdown, 0, LV_PART_MAIN);
-	lv_obj_add_event_cb(mode_dropdown, event_handler, LV_EVENT_ALL, NULL);
+	lv_obj_add_event_cb(mode_dropdown, mode_dropdown_event_handler, LV_EVENT_ALL, NULL);
 }
 
 
@@ -200,100 +295,6 @@ static void mode_block_create(void)
 
 static void status_panel_block_create(void)
 {
-	/* =========================================
-	 *    MICROFLUIDCS
-	 * ========================================= */
-
-	/* TFR TITLE BACKGROUND ------------------------------------------------------*/
-	tfr_title_bg = lv_obj_create(screen);
-	lv_obj_remove_style_all(tfr_title_bg);
-	lv_obj_add_style(tfr_title_bg, &primary_blue_bg_style, LV_PART_MAIN);
-	lv_obj_set_style_bg_opa(tfr_title_bg, LV_OPA_TRANSP, LV_PART_MAIN);
-	lv_obj_set_size(tfr_title_bg, 28, 21);
-	lv_obj_set_pos(tfr_title_bg, 10, 48);
-
-
-	/* TFR TITLE LABEL -----------------------------------------------------------*/
-	tfr_title_label = lv_label_create(tfr_title_bg);
-	lv_obj_remove_style_all(tfr_title_label);
-	lv_obj_add_style(tfr_title_label, &white_text_style, LV_PART_MAIN);
-	lv_obj_set_style_text_font(tfr_title_label, &lv_font_montserrat_bold_12, LV_PART_MAIN);
-	lv_label_set_text(tfr_title_label, "TFR");
-	lv_obj_align(tfr_title_label, LV_ALIGN_CENTER, 0, LV_PART_MAIN);
-
-
-	/* TFR VALUE BACKGROUND ------------------------------------------------------*/
-	tfr_value_bg = lv_obj_create(screen);
-	lv_obj_remove_style_all(tfr_value_bg);
-	lv_obj_add_style(tfr_value_bg, &secondary_grey_bg_style, LV_PART_MAIN);
-	lv_obj_set_style_bg_opa(tfr_value_bg, LV_OPA_TRANSP, LV_PART_MAIN);
-	lv_obj_set_size(tfr_value_bg, 87, 21);
-	lv_obj_set_pos(tfr_value_bg, 43, 48);
-
-
-	/* TFR VALUE LABEL -----------------------------------------------------------*/
-	tfr_value_label = lv_label_create(tfr_value_bg);
-	lv_obj_remove_style_all(tfr_value_label);
-	lv_obj_add_style(tfr_value_label, &black_text_style, LV_PART_MAIN);
-	lv_obj_set_style_text_font(tfr_value_label, &lv_font_montserrat_bold_14, LV_PART_MAIN);
-	lv_label_set_text(tfr_value_label, "0.0");
-	lv_obj_align(tfr_value_label, LV_ALIGN_CENTER, 0, LV_PART_MAIN);
-
-
-	/* TFR UNIT BACKGROUND -------------------------------------------------------*/
-	tfr_unit_bg = lv_obj_create(screen);
-	lv_obj_remove_style_all(tfr_unit_bg);
-	lv_obj_add_style(tfr_unit_bg, &secondary_grey_bg_style, LV_PART_MAIN);
-	lv_obj_set_style_bg_opa(tfr_unit_bg, LV_OPA_TRANSP, LV_PART_MAIN);
-	lv_obj_set_size(tfr_unit_bg, 44, 21);
-	lv_obj_set_pos(tfr_unit_bg, 130, 48);
-
-
-	/* TFR UNIT LABEL ------------------------------------------------------------*/
-	tfr_unit_label = lv_label_create(tfr_unit_bg);
-	lv_obj_remove_style_all(tfr_unit_label);
-	lv_obj_add_style(tfr_unit_label, &black_text_style, LV_PART_MAIN);
-	lv_obj_set_style_text_font(tfr_unit_label, &lv_font_montserrat_bold_10, LV_PART_MAIN);
-	lv_label_set_text(tfr_unit_label, "mL/min");
-	lv_obj_align(tfr_unit_label, LV_ALIGN_CENTER, 0, LV_PART_MAIN);
-
-
-	/* FRR TITLE BACKGROUND ------------------------------------------------------*/
-	frr_title_bg = lv_obj_create(screen);
-	lv_obj_remove_style_all(frr_title_bg);
-	lv_obj_add_style(frr_title_bg, &primary_blue_bg_style, LV_PART_MAIN);
-	lv_obj_set_style_bg_opa(frr_title_bg, LV_OPA_TRANSP, LV_PART_MAIN);
-	lv_obj_set_size(frr_title_bg, 98, 21);
-	lv_obj_set_pos(frr_title_bg, 179, 48);
-
-
-	/* TFR TITLE LABEL -----------------------------------------------------------*/
-	frr_title_label = lv_label_create(frr_title_bg);
-	lv_obj_remove_style_all(frr_title_label);
-	lv_obj_add_style(frr_title_label, &white_text_style, LV_PART_MAIN);
-	lv_obj_set_style_text_font(frr_title_label, &lv_font_montserrat_bold_12, LV_PART_MAIN);
-	lv_label_set_text(frr_title_label, "FRR(CH1:CH2)");
-	lv_obj_align(frr_title_label, LV_ALIGN_CENTER, 0, LV_PART_MAIN);
-
-
-	/* FRR VALUE BACKGROUND ------------------------------------------------------*/
-	frr_value_bg = lv_obj_create(screen);
-	lv_obj_remove_style_all(frr_value_bg);
-	lv_obj_add_style(frr_value_bg, &secondary_grey_bg_style, LV_PART_MAIN);
-	lv_obj_set_style_bg_opa(frr_value_bg, LV_OPA_TRANSP, LV_PART_MAIN);
-	lv_obj_set_size(frr_value_bg, 28, 21);
-	lv_obj_set_pos(frr_value_bg, 282, 48);
-
-
-	/* FRR VALUE LABEL -----------------------------------------------------------*/
-	frr_value_label = lv_label_create(frr_value_bg);
-	lv_obj_remove_style_all(frr_value_label);
-	lv_obj_add_style(frr_value_label, &black_text_style, LV_PART_MAIN);
-	lv_obj_set_style_text_font(frr_value_label, &lv_font_montserrat_bold_12, LV_PART_MAIN);
-	lv_label_set_text(frr_value_label, "1:4");
-	lv_obj_align(frr_value_label, LV_ALIGN_CENTER, 0, LV_PART_MAIN);
-
-
 	/* =========================================
 	 *    CHANNEL 1
 	 * ========================================= */
@@ -384,20 +385,20 @@ static void status_panel_block_create(void)
 
 
 	/* CH1 TARGET SELECTED MODE BACKGROUND ---------------------------------------*/
-	ch1_target_selected_mode_bg = lv_obj_create(screen);
-	lv_obj_remove_style_all(ch1_target_selected_mode_bg);
-	lv_obj_add_style(ch1_target_selected_mode_bg, &primary_blue_bg_style, LV_PART_MAIN);
-	lv_obj_set_size(ch1_target_selected_mode_bg, 54, 17);
-	lv_obj_set_pos(ch1_target_selected_mode_bg, 256, 48);
+	ch1_target_type_bg = lv_obj_create(screen);
+	lv_obj_remove_style_all(ch1_target_type_bg);
+	lv_obj_add_style(ch1_target_type_bg, &primary_blue_bg_style, LV_PART_MAIN);
+	lv_obj_set_size(ch1_target_type_bg, 54, 17);
+	lv_obj_set_pos(ch1_target_type_bg, 256, 48);
 
 
 	/* CH1 TARGET SELECTED MODE LABEL --------------------------------------------*/
-	ch1_target_selected_mode_label = lv_label_create(ch1_target_selected_mode_bg);
-	lv_obj_remove_style_all(ch1_target_selected_mode_label);
-	lv_obj_add_style(ch1_target_selected_mode_label, &white_text_style, LV_PART_MAIN);
-	lv_obj_set_style_text_font(ch1_target_selected_mode_label, &lv_font_montserrat_bold_10, LV_PART_MAIN);
-	lv_label_set_text(ch1_target_selected_mode_label, "Time");
-	lv_obj_align(ch1_target_selected_mode_label, LV_ALIGN_CENTER, 0, LV_PART_MAIN);
+	ch1_target_type_label = lv_label_create(ch1_target_type_bg);
+	lv_obj_remove_style_all(ch1_target_type_label);
+	lv_obj_add_style(ch1_target_type_label, &white_text_style, LV_PART_MAIN);
+	lv_obj_set_style_text_font(ch1_target_type_label, &lv_font_montserrat_bold_10, LV_PART_MAIN);
+	lv_label_set_text(ch1_target_type_label, "Time");
+	lv_obj_align(ch1_target_type_label, LV_ALIGN_CENTER, 0, LV_PART_MAIN);
 
 
 	/* CH1 TARGET VALUE BACKGROUND -----------------------------------------------*/
@@ -533,20 +534,20 @@ static void status_panel_block_create(void)
 
 
 	/* CH2 TARGET SELECTED MODE BACKGROUND ---------------------------------------*/
-	ch2_target_selected_mode_bg = lv_obj_create(screen);
-	lv_obj_remove_style_all(ch2_target_selected_mode_bg);
-	lv_obj_add_style(ch2_target_selected_mode_bg, &primary_blue_bg_style, LV_PART_MAIN);
-	lv_obj_set_size(ch2_target_selected_mode_bg, 54, 17);
-	lv_obj_set_pos(ch2_target_selected_mode_bg, 256, 107);
+	ch2_target_type_bg = lv_obj_create(screen);
+	lv_obj_remove_style_all(ch2_target_type_bg);
+	lv_obj_add_style(ch2_target_type_bg, &primary_blue_bg_style, LV_PART_MAIN);
+	lv_obj_set_size(ch2_target_type_bg, 54, 17);
+	lv_obj_set_pos(ch2_target_type_bg, 256, 107);
 
 
 	/* CH2 TARGET SELECTED MODE LABEL --------------------------------------------*/
-	ch2_target_selected_mode_label = lv_label_create(ch2_target_selected_mode_bg);
-	lv_obj_remove_style_all(ch2_target_selected_mode_label);
-	lv_obj_add_style(ch2_target_selected_mode_label, &white_text_style, LV_PART_MAIN);
-	lv_obj_set_style_text_font(ch2_target_selected_mode_label, &lv_font_montserrat_bold_10, LV_PART_MAIN);
-	lv_label_set_text(ch2_target_selected_mode_label, "Volume");
-	lv_obj_align(ch2_target_selected_mode_label, LV_ALIGN_CENTER, 0, LV_PART_MAIN);
+	ch2_target_type_label = lv_label_create(ch2_target_type_bg);
+	lv_obj_remove_style_all(ch2_target_type_label);
+	lv_obj_add_style(ch2_target_type_label, &white_text_style, LV_PART_MAIN);
+	lv_obj_set_style_text_font(ch2_target_type_label, &lv_font_montserrat_bold_10, LV_PART_MAIN);
+	lv_label_set_text(ch2_target_type_label, "Volume");
+	lv_obj_align(ch2_target_type_label, LV_ALIGN_CENTER, 0, LV_PART_MAIN);
 
 
 	/* CH2 TARGET VALUE BACKGROUND -----------------------------------------------*/
@@ -845,7 +846,7 @@ static void ch2_btn_event_cb(lv_event_t * e)
 
 /* DROPDOWN ----------------------------------------------------------------------*/
 
-static void event_handler(lv_event_t * e)
+static void mode_dropdown_event_handler(lv_event_t * e)
 {
     lv_event_code_t code = lv_event_get_code(e);
     lv_obj_t * obj = lv_event_get_target_obj(e);
@@ -876,12 +877,59 @@ static void event_handler(lv_event_t * e)
     {
         uint16_t sel = lv_dropdown_get_selected(obj);
 
-        if (sel == 0)      // INJECTION
-        	current_mode = PUMP_MODE__INJECTION;
-        else if (sel == 1) // MICROFLUIDICS
-        	current_mode = PUMP_MODE__MICROFLUIDICS;
+        switch (sel)
+        {
+        // INJECTION
+        case 0:
+//        	current_operation_mode = PUMP_MODE__INJECTION;
+        	break;
 
-        update_ui_from_mode();
+        // MICROFLUIDICS
+        case 1:
+        	{   // TODO adicionar mutex
+
+        		current_operation_mode = PUMP_MODE__MICROFLUIDICS;
+
+				/* Reset channels flow rate ----------------*/
+
+				// MICROFLUIDCS
+				current_target_type_uf = TARGET__VOLUME;
+				current_target_value_uf= 0.0;
+				current_target_unit_uf = UNIT__ML;
+
+				current_tfr = 0.0;
+				current_tfr_unit = UNIT__ML_PER_MIN;
+				current_frr.ch1 = 1;
+				current_frr.ch2 = 1;
+
+				// CHANNEL 1
+				channel_state_ch1 = CHANNEL_STATE__STOPPED;
+
+				current_flow_rate_ch1 = 0.0;
+				current_flow_unit_ch1 = UNIT__ML_PER_MIN;
+
+				current_target_type_ch1 = TARGET__VOLUME;
+				current_target_value_ch1= 0.0;
+				current_target_unit_ch1 = UNIT__ML;
+
+				current_syringe_diameter_ch1 = 14.5;
+
+				// CHANNEL 2
+				channel_state_ch2 = CHANNEL_STATE__STOPPED;
+
+				current_flow_rate_ch2 = 0.0;
+				current_flow_unit_ch2 = UNIT__ML_PER_MIN;
+
+				current_target_type_ch2 = TARGET__VOLUME;
+				current_target_value_ch2= 0.0;
+				current_target_unit_ch2 = UNIT__ML;
+
+				current_syringe_diameter_ch2 = 14.5;
+        	}
+
+        	main_screen_load__microfluidics_mode__(SETTING_OPTION__NO_OPTION);
+        	break;
+        }
     }
 }
 
@@ -892,237 +940,190 @@ static void event_handler(lv_event_t * e)
  * ========================================= */
 
 
-/* CH1 RUN BTN ICON --------------------------------------------------------------*/
+///* CH1 RUN BTN ICON --------------------------------------------------------------*/
+//
+//void set_ch1_run_btn_icon(int state)
+//{
+//	if(ch1_run_btn == NULL || ch1_run_btn_icon == NULL)
+//		return;
+//
+//	switch(state)
+//	{
+//		case CHANNEL_STATE__INFUSING:
+//			lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PAUSE);
+//			break;
+//
+//		case CHANNEL_STATE__STOPPED:
+//			default:
+//				lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PLAY);
+//
+//	}
+//}
+//
+//
+///* CH2 RUN BTN ICON --------------------------------------------------------------*/
+//
+//void set_ch2_run_btn_icon(int state)
+//{
+//	if(ch2_run_btn == NULL || ch2_run_btn_icon == NULL)
+//		return;
+//
+//	switch(state)
+//	{
+//		case CHANNEL_STATE__INFUSING:
+//			lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PAUSE);
+//			break;
+//
+//		case CHANNEL_STATE__STOPPED:
+//			default:
+//				lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PLAY);
+//
+//	}
+//}
 
-void set_ch1_run_btn_icon(int state)
+
+
+/* =========================================
+ *    PRIVATE UI SETTERS
+ * ========================================= */
+
+/* UPDATE FLOW RATE LABELS -------------------------------------------------------*/
+
+static void update_ui_flow_value_labels(void)
 {
-	if(ch1_run_btn == NULL || ch1_run_btn_icon == NULL)
+	if (ch1_flow_rate_value_label == NULL || ch2_flow_rate_value_label == NULL)
 		return;
 
-	switch(state)
-	{
-		case CHANNEL_STATE__RUNNING:
-			lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PAUSE);
-			break;
+	char str[10];
 
-		case CHANNEL_STATE__STOPPED:
-			default:
-				lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PLAY);
+	// CHANNEL 1
+	if (current_flow_rate_ch1 == 0.0)
+		snprintf(str, sizeof(str), "%.1f", current_flow_rate_ch1);
+	else
+		snprintf(str, sizeof(str),"%.4f", current_flow_rate_ch1);
+	lv_label_set_text(ch1_flow_rate_value_label, str);
 
-	}
+
+	// CHANNEL 2
+	if (current_flow_rate_ch2 == 0.0)
+		snprintf(str, sizeof(str), "%.1f", current_flow_rate_ch2);
+	else
+		snprintf(str, sizeof(str), "%.4f", current_flow_rate_ch2);
+	lv_label_set_text(ch2_flow_rate_value_label, str);
 }
 
 
-/* CH2 RUN BTN ICON --------------------------------------------------------------*/
+/* UPDATE FLOW UNIT LABELS -------------------------------------------------------*/
 
-void set_ch2_run_btn_icon(int state)
+static void update_ui_flow_unit_labels(void)
 {
-	if(ch2_run_btn == NULL || ch2_run_btn_icon == NULL)
+	if (ch1_flow_rate_unit_label == NULL || ch2_flow_rate_unit_label == NULL)
 		return;
 
-	switch(state)
+	// CHANNEL 1
+	switch (current_flow_unit_ch1)
 	{
-		case CHANNEL_STATE__RUNNING:
-			lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PAUSE);
-			break;
+		case UNIT__UL_PER_HOUR: lv_label_set_text(ch1_flow_rate_unit_label, "uL/hour"); break;
+		case UNIT__UL_PER_MIN:  lv_label_set_text(ch1_flow_rate_unit_label, "uL/min");  break;
+		case UNIT__UL_PER_SEC:  lv_label_set_text(ch1_flow_rate_unit_label, "uL/sec");  break;
+		case UNIT__ML_PER_HOUR: lv_label_set_text(ch1_flow_rate_unit_label, "mL/hour"); break;
+		case UNIT__ML_PER_MIN:  lv_label_set_text(ch1_flow_rate_unit_label, "mL/min");  break;
+		case UNIT__ML_PER_SEC:  lv_label_set_text(ch1_flow_rate_unit_label, "mL/sec");  break;
+		default: break;
+	}
 
-		case CHANNEL_STATE__STOPPED:
-			default:
-				lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PLAY);
-
+	// CHANNEL 2
+	switch (current_flow_unit_ch2)
+	{
+		case UNIT__UL_PER_HOUR: lv_label_set_text(ch2_flow_rate_unit_label, "uL/hour"); break;
+		case UNIT__UL_PER_MIN:  lv_label_set_text(ch2_flow_rate_unit_label, "uL/min");  break;
+		case UNIT__UL_PER_SEC:  lv_label_set_text(ch2_flow_rate_unit_label, "uL/sec");  break;
+		case UNIT__ML_PER_HOUR: lv_label_set_text(ch2_flow_rate_unit_label, "mL/hour"); break;
+		case UNIT__ML_PER_MIN:  lv_label_set_text(ch2_flow_rate_unit_label, "mL/min");  break;
+		case UNIT__ML_PER_SEC:  lv_label_set_text(ch2_flow_rate_unit_label, "mL/sec");  break;
+		default: break;
 	}
 }
 
 
-/* UPDATE UI FROM MODE -----------------------------------------------------------*/
+/* UPDATE TARGET TYPE LABELS -----------------------------------------------------*/
 
-static void update_ui_from_mode()
+static void update_ui_target_type_labels(void)
 {
-	if (current_mode == PUMP_MODE__INJECTION)
+	if (ch1_target_type_label == NULL || ch2_target_type_label == NULL)
+		return;
+
+	// CHANNEL 1
+	switch (current_target_type_ch1)
 	{
-		/* =========================================
-		 *    CHANNEL 1
-		 * ========================================= */
+		case TARGET__VOLUME: lv_label_set_text(ch1_target_type_label, "VOLUME"); break;
+		case TARGET__TIME:   lv_label_set_text(ch1_target_type_label, "TIME");   break;
+		default: break;
+	}
 
-		/* CH1 NAME BACKGROUND -------------------------------------------------------*/
-		lv_obj_set_size(ch1_name_bg, 28, 49);
-		lv_obj_set_pos(ch1_name_bg, 10, 48);
-
-		/* CH1 FLOW RATE TITLE BACKGROUND --------------------------------------------*/
-		lv_obj_set_size(ch1_flow_rate_title_bg, 131, 17);
-		lv_obj_set_pos(ch1_flow_rate_title_bg, 43, 48);
-
-		/* CH1 FLOW RATE VALUE BACKGROUND --------------------------------------------*/
-		lv_obj_set_size(ch1_flow_rate_value_bg, 87, 32);
-		lv_obj_set_pos(ch1_flow_rate_value_bg, 43, 65);
-
-		/* CH1 FLOW RATE UNIT BACKGROUND ---------------------------------------------*/
-		lv_obj_set_size(ch1_flow_rate_unit_bg, 44, 32);
-		lv_obj_set_pos(ch1_flow_rate_unit_bg, 130, 65);
-
-		/* CH1 TARGET TITLE BACKGROUND -----------------------------------------------*/
-		lv_obj_set_size(ch1_target_title_bg, 77, 17);
-		lv_obj_set_pos(ch1_target_title_bg, 179, 48);
-
-		/* CH1 TARGET SELECTED MODE BACKGROUND ---------------------------------------*/
-		lv_obj_set_size(ch1_target_selected_mode_bg, 54, 17);
-		lv_obj_set_pos(ch1_target_selected_mode_bg, 256, 48);
-
-		/* CH1 TARGET VALUE BACKGROUND -----------------------------------------------*/
-		lv_obj_set_size(ch1_target_value_bg, 87, 32);
-		lv_obj_set_pos(ch1_target_value_bg, 179, 65);
-
-		/* CH1 TARGET UNIT BACKGROUND ------------------------------------------------*/
-		lv_obj_set_size(ch1_target_unit_bg, 44, 32);
-		lv_obj_set_pos(ch1_target_unit_bg, 266, 65);
-
-		/* CH1 BTN BACKGROUND --------------------------------------------------------*/
-		lv_obj_set_size(ch1_btn, 300, 49);
-		lv_obj_set_pos(ch1_btn, 10, 48);
-
-
-		/* =========================================
-		 *    CHANNEL 2
-		 * ========================================= */
-
-		/* CH2 NAME BACKGROUND -------------------------------------------------------*/
-		lv_obj_set_size(ch2_name_bg, 28, 49);
-		lv_obj_set_pos(ch2_name_bg, 10, 107);
-
-		/* CH2 FLOW RATE TITLE BACKGROUND --------------------------------------------*/
-		lv_obj_set_size(ch2_flow_rate_title_bg, 131, 17);
-		lv_obj_set_pos(ch2_flow_rate_title_bg, 43, 107);
-
-		/* CH2 FLOW RATE VALUE BACKGROUND --------------------------------------------*/
-		lv_obj_set_size(ch2_flow_rate_value_bg, 87, 32);
-		lv_obj_set_pos(ch2_flow_rate_value_bg, 43, 124);
-
-		/* CH2 FLOW RATE UNIT BACKGROUND ---------------------------------------------*/
-		lv_obj_set_size(ch2_flow_rate_unit_bg, 44, 32);
-		lv_obj_set_pos(ch2_flow_rate_unit_bg, 130, 124);
-
-		/* CH2 TARGET TITLE BACKGROUND -----------------------------------------------*/
-		lv_obj_set_size(ch2_target_title_bg, 77, 17);
-		lv_obj_set_pos(ch2_target_title_bg, 179, 107);
-
-		/* CH2 TARGET SELECTED MODE BACKGROUND ---------------------------------------*/
-		lv_obj_set_size(ch2_target_selected_mode_bg, 54, 17);
-		lv_obj_set_pos(ch2_target_selected_mode_bg, 256, 107);
-
-		/* CH2 TARGET VALUE BACKGROUND -----------------------------------------------*/
-		lv_obj_set_size(ch2_target_value_bg, 87, 32);
-		lv_obj_set_pos(ch2_target_value_bg, 179, 124);
-
-		/* CH2 TARGET UNIT BACKGROUND ------------------------------------------------*/
-		lv_obj_set_size(ch2_target_unit_bg, 44, 32);
-		lv_obj_set_pos(ch2_target_unit_bg, 266, 124);
-
-		/* CH2 BTN BACKGROUND --------------------------------------------------------*/
-		lv_obj_set_size(ch2_btn, 300, 49);
-		lv_obj_set_pos(ch2_btn, 10, 107);
-	} else
-	if (current_mode == PUMP_MODE__MICROFLUIDICS)
+	// CHANNEL 2
+	switch (current_target_type_ch2)
 	{
-		/* =========================================
-		 *    MICROFLUIDICS
-		 * ========================================= */
-
-		/* TFR TITLE BACKGROUND ------------------------------------------------------*/
-		lv_obj_set_style_bg_opa(tfr_title_bg, LV_OPA_COVER, LV_PART_MAIN);
-
-		/* TFR VALUE BACKGROUND ------------------------------------------------------*/
-		lv_obj_set_style_bg_opa(tfr_value_bg, LV_OPA_COVER, LV_PART_MAIN);
-
-		/* TFR UNIT BACKGROUND -------------------------------------------------------*/
-		lv_obj_set_style_bg_opa(tfr_unit_bg,  LV_OPA_COVER, LV_PART_MAIN);
-
-		/* FRR TITLE BACKGROUND ------------------------------------------------------*/
-		lv_obj_set_style_bg_opa(frr_title_bg, LV_OPA_COVER, LV_PART_MAIN);
-
-		/* FRR VALUE BACKGROUND ------------------------------------------------------*/
-		lv_obj_set_style_bg_opa(frr_value_bg, LV_OPA_COVER, LV_PART_MAIN);
-
-
-
-		/* =========================================
-		 *    CHANNEL 1
-		 * ========================================= */
-
-		/* CH1 BTN BACKGROUND --------------------------------------------------------*/
-		lv_obj_set_size(ch1_btn, 300, 36);
-		lv_obj_set_pos(ch1_btn, 10, 79);
-
-		/* CH1 NAME BACKGROUND -------------------------------------------------------*/
-		lv_obj_set_size(ch1_name_bg, 28, 36);
-		lv_obj_set_pos(ch1_name_bg, 10, 79);
-
-		/* CH1 FLOW RATE TITLE BACKGROUND --------------------------------------------*/
-		lv_obj_set_size(ch1_flow_rate_title_bg, 131, 15);
-		lv_obj_set_pos(ch1_flow_rate_title_bg, 43, 79);
-
-		/* CH1 FLOW RATE VALUE BACKGROUND --------------------------------------------*/
-		lv_obj_set_size(ch1_flow_rate_value_bg, 87, 21);
-		lv_obj_set_pos(ch1_flow_rate_value_bg, 43, 94);
-
-		/* CH1 FLOW RATE UNIT BACKGROUND ---------------------------------------------*/
-		lv_obj_set_size(ch1_flow_rate_unit_bg, 44, 21);
-		lv_obj_set_pos(ch1_flow_rate_unit_bg, 130, 94);
-
-		/* CH1 TARGET TITLE BACKGROUND -----------------------------------------------*/
-		lv_obj_set_size(ch1_target_title_bg, 77, 15);
-		lv_obj_set_pos(ch1_target_title_bg, 179, 79);
-
-		/* CH1 TARGET SELECTED MODE BACKGROUND ---------------------------------------*/
-		lv_obj_set_size(ch1_target_selected_mode_bg, 54, 17);
-		lv_obj_set_pos(ch1_target_selected_mode_bg, 256, 79);
-
-		/* CH1 TARGET VALUE BACKGROUND -----------------------------------------------*/
-		lv_obj_set_size(ch1_target_value_bg, 87, 21);
-		lv_obj_set_pos(ch1_target_value_bg, 179, 94);
-
-		/* CH1 TARGET UNIT BACKGROUND ------------------------------------------------*/
-		lv_obj_set_size(ch1_target_unit_bg, 44, 21);
-		lv_obj_set_pos(ch1_target_unit_bg, 266, 94);
-
-
-		/* =========================================
-		 *    CHANNEL 2
-		 * ========================================= */
-
-		/* CH2 BTN BACKGROUND --------------------------------------------------------*/
-		lv_obj_set_size(ch2_btn, 300, 36);
-		lv_obj_set_pos(ch2_btn, 10, 123);
-
-		/* CH2 NAME BACKGROUND -------------------------------------------------------*/
-		lv_obj_set_size(ch2_name_bg, 28, 36);
-		lv_obj_set_pos(ch2_name_bg, 10, 123);
-
-		/* CH2 FLOW RATE TITLE BACKGROUND --------------------------------------------*/
-		lv_obj_set_size(ch2_flow_rate_title_bg, 131, 15);
-		lv_obj_set_pos(ch2_flow_rate_title_bg, 43, 123);
-
-		/* CH2 FLOW RATE VALUE BACKGROUND --------------------------------------------*/
-		lv_obj_set_size(ch2_flow_rate_value_bg, 87, 21);
-		lv_obj_set_pos(ch2_flow_rate_value_bg, 43, 138);
-
-		/* CH2 FLOW RATE UNIT BACKGROUND ---------------------------------------------*/
-		lv_obj_set_size(ch2_flow_rate_unit_bg, 44, 21);
-		lv_obj_set_pos(ch2_flow_rate_unit_bg, 130, 138);
-
-		/* CH2 TARGET TITLE BACKGROUND -----------------------------------------------*/
-		lv_obj_set_size(ch2_target_title_bg, 77, 17);
-		lv_obj_set_pos(ch2_target_title_bg, 179, 123);
-
-		/* CH2 TARGET SELECTED MODE BACKGROUND ---------------------------------------*/
-		lv_obj_set_size(ch2_target_selected_mode_bg, 54, 15);
-		lv_obj_set_pos(ch2_target_selected_mode_bg, 256, 123);
-
-		/* CH2 TARGET VALUE BACKGROUND -----------------------------------------------*/
-		lv_obj_set_size(ch2_target_value_bg, 87, 21);
-		lv_obj_set_pos(ch2_target_value_bg, 179, 138);
-
-		/* CH2 TARGET UNIT BACKGROUND ------------------------------------------------*/
-		lv_obj_set_size(ch2_target_unit_bg, 44, 21);
-		lv_obj_set_pos(ch2_target_unit_bg, 266, 138);
+		case TARGET__VOLUME: lv_label_set_text(ch2_target_type_label, "VOLUME"); break;
+		case TARGET__TIME:   lv_label_set_text(ch2_target_type_label, "TIME");   break;
+		default: break;
 	}
 }
+
+
+/* UPDATE TARGET VALUE LABELS ----------------------------------------------------*/
+
+static void update_ui_target_value_labels(void)
+{
+	if (ch1_target_value_label == NULL || ch2_target_value_label == NULL)
+		return;
+
+	char str[10];
+
+	// CHANNEL 1
+	if (current_target_value_ch1 == 0.0)
+		snprintf(str, sizeof(str), "%.1f", current_target_value_ch1);
+	else
+		snprintf(str, sizeof(str),"%.4f", current_target_value_ch1);
+	lv_label_set_text(ch1_target_value_label, str);
+
+
+	// CHANNEL 2
+	if (current_target_value_ch2 == 0.0)
+		snprintf(str, sizeof(str), "%.1f", current_target_value_ch2);
+	else
+		snprintf(str, sizeof(str), "%.4f", current_target_value_ch2);
+	lv_label_set_text(ch2_target_value_label, str);
+}
+
+
+/* UPDATE TARGET UNIT LABELS -----------------------------------------------------*/
+
+static void update_ui_target_unit_labels(void)
+{
+	if (ch1_target_unit_label == NULL || ch2_target_unit_label == NULL)
+		return;
+
+	// CHANNEL 1
+	switch (current_target_unit_ch1)
+	{
+		case UNIT__UL:   lv_label_set_text(ch1_target_unit_label, "uL");   break;
+		case UNIT__ML:   lv_label_set_text(ch1_target_unit_label, "mL");   break;
+		case UNIT__HOUR: lv_label_set_text(ch1_target_unit_label, "hour"); break;
+		case UNIT__MIN:  lv_label_set_text(ch1_target_unit_label, "min");  break;
+		case UNIT__SEC:  lv_label_set_text(ch1_target_unit_label, "sec");  break;
+		default: break;
+	}
+
+	// CHANNEL 2
+	switch (current_target_unit_ch2)
+	{
+		case UNIT__UL:   lv_label_set_text(ch2_target_unit_label, "uL");   break;
+		case UNIT__ML:   lv_label_set_text(ch2_target_unit_label, "mL");   break;
+		case UNIT__HOUR: lv_label_set_text(ch2_target_unit_label, "hour"); break;
+		case UNIT__MIN:  lv_label_set_text(ch2_target_unit_label, "min");  break;
+		case UNIT__SEC:  lv_label_set_text(ch2_target_unit_label, "sec");  break;
+		default: break;
+	}
+}
+

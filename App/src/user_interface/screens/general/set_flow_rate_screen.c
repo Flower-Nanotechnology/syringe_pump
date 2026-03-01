@@ -12,8 +12,12 @@
  */
 
 
+
+/* Includes ------------------------------------------------------------------*/
+#include <general/set_flow_rate_screen.h>
+
+
 /* Private includes ----------------------------------------------------------*/
-#include "set_flow_rate_screen.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -21,25 +25,26 @@
 #include <errno.h>
 
 // Screens
-#include "select_channel_screen.h"
+#include <general/select_channel_screen.h>               // back button
+#include <microfluidics/set_flow_rate_params_screen.h>   // back button
 
 // Styles
-#include "colors.h"
-#include "text_styles.h"
-#include "solid_color_bg_styles.h"
+#include <colors.h>
+#include <text_styles.h>
+#include <solid_color_bg_styles.h>
 
 // Fonts
-#include "fonts_config.h"
+#include <fonts_config.h>
 
 // Panels
-#include "title_panel.h"
+#include <title_panel.h>
 
 // Buttons
-#include "back_btn.h"
-#include "enter_btn_flow_rate.h"
+#include <back_btn.h>
+#include <enter_btn_flow_rate.h>
 
 // Type definitions
-#include "type_defines.h"
+#include <type_defines.h>
 
 
 
@@ -57,10 +62,7 @@ static title_panel_t page_header_subtitle;
 
 // Back button
 static btn_t back_btn;
-static back_btn_cb_ctx_t back_btn_cb_ctx = {
-	.back_btn_cb_ptr = select_channel_screen_load,
-	.param = SETTING_OPTION__SET_FLOW_RATE
-};
+static back_btn_cb_ctx_t back_btn_cb_ctx;
 
 // Enter button
 static btn_t enter_btn;
@@ -108,12 +110,17 @@ static unit_t selected_flow_unit = UNIT__ML_PER_MIN;
 
 /* Exported variables --------------------------------------------------------*/
 
-double current_flow_rate_ch1 = 0.0;
-double current_flow_rate_ch2 = 0.0;
+// CHANNEL 1
+extern double current_flow_rate_ch1;          // FLOW RATE = 0.0
+extern unit_t current_flow_unit_ch1;          // FLOW UNIT = mL/min
 
-unit_t current_flow_unit_ch1 = UNIT__ML_PER_MIN;
-unit_t current_flow_unit_ch2 = UNIT__ML_PER_MIN;
+// CHANNEL 2
+extern double current_flow_rate_ch2;          // FLOW RATE = 0.0
+extern unit_t current_flow_unit_ch2;          // FLOW UNIT = mL/min
 
+// MICROFLUIDICS
+extern double current_tfr;                    // FLOW RATE = 0.0
+extern unit_t current_tfr_unit;               // FLOW UNIT = mL/min
 
 
 
@@ -147,30 +154,69 @@ void set_flow_rate_screen_create(void)
 
 void set_flow_rate_screen_load(int selected_channel_option)
 {
-	if (selected_channel_option == CHANNEL__CH1)
+	switch ((channel_t)selected_channel_option)
 	{
-		// Update page title
+	// MODE = INJECTION | SELECTED CHANNEL = CH1
+	case CHANNEL__CH1:
+
 		title_panel_set_text(&page_header_subtitle, "CHANNEL 1");
 
-		// Update references to flow rate and vol/time unit
+		// Update local variables - 'selected'
 		selected_flow_rate = current_flow_rate_ch1;
 		selected_flow_unit = current_flow_unit_ch1;
 
+		// Update reference to current vabiables
 		current_flow_rate_ptr = &current_flow_rate_ch1;
 		current_flow_unit_ptr = &current_flow_unit_ch1;
-	}
-	else if (selected_channel_option == CHANNEL__CH2)
-	{
-		// Update page title
+
+		// Set back button context
+		back_btn_cb_ctx.back_btn_cb_ptr = select_channel_screen_load;
+		back_btn_cb_ctx.param = SETTING_OPTION__SET_TARGET;
+
+		break;
+
+	// MODE = INJECTION | SELECTED CHANNEL = CH2
+	case CHANNEL__CH2:
+
 		title_panel_set_text(&page_header_subtitle, "CHANNEL 2");
 
-		// Update references to flow rate and vol/time unit
+		// Update local variables - 'selected'
 		selected_flow_rate = current_flow_rate_ch2;
 		selected_flow_unit = current_flow_unit_ch2;
 
+		// Update reference to current vabiables
 		current_flow_rate_ptr = &current_flow_rate_ch2;
 		current_flow_unit_ptr = &current_flow_unit_ch2;
+
+		// Set back button context
+		back_btn_cb_ctx.back_btn_cb_ptr = select_channel_screen_load;
+		back_btn_cb_ctx.param = SETTING_OPTION__SET_TARGET;
+
+		break;
+
+	// MODE = MICROFLUIDICS
+	case CHANNEL__MICROFLUIDICS:
+
+		title_panel_set_text(&page_header_subtitle, "TOTAL FLOW RATE");
+
+		// Update local variables - 'selected'
+		selected_flow_rate = current_tfr;
+		selected_flow_unit = current_tfr_unit;
+
+		// Update reference to current vabiables
+		current_flow_rate_ptr = &current_tfr;
+		current_flow_unit_ptr = &current_tfr_unit;
+
+		// Set back button context
+		back_btn_cb_ctx.back_btn_cb_ptr = set_flow_rate_params_screen_load;
+		back_btn_cb_ctx.param = SETTING_OPTION__SET_TARGET;
+
+		break;
+
+	case CHANNEL__NO_CHANNEL:
+		break;
 	}
+
 
 	// Update flow rate view box
 	char str[10];
@@ -345,7 +391,9 @@ static void create_screen(void)
 	 * ========================================= */
 
 	// Back button
-	back_btn_create(screen, &back_btn, &back_btn_cb_ctx);
+	back_btn_create(screen, &back_btn);
+	back_btn_set_cb_ctx(&back_btn, &back_btn_cb_ctx);
+
 
 	// Enter button
 	enter_btn_flow_rate_create(screen, &enter_btn);

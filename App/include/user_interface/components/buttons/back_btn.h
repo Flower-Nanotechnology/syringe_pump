@@ -37,8 +37,8 @@ typedef struct {
 
 
 /* Exported functions prototypes ---------------------------------------------*/
-void back_btn_create(
-	lv_obj_t * screen, btn_t * back_btn, back_btn_cb_ctx_t * back_btn_ctx);
+void back_btn_create(lv_obj_t * screen, btn_t * back_btn);
+void back_btn_set_cb_ctx(btn_t * back_btn, back_btn_cb_ctx_t * back_btn_cb_ctx);
 
 
 #ifdef __cplusplus

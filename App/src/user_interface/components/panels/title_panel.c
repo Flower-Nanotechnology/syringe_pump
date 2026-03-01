@@ -12,12 +12,15 @@
 
 
 
+/* Includes ------------------------------------------------------------------*/
+#include <title_panel.h>
+
+
 /* Private includes ----------------------------------------------------------*/
-#include "title_panel.h"
 
 // Styles
-#include "text_styles.h"
-#include "fonts_config.h"
+#include <text_styles.h>
+#include <fonts_config.h>
 
 
 /* Function implementation ---------------------------------------------------*/
@@ -52,7 +55,7 @@ void title_panel_create(title_panel_t * panel, lv_obj_t * parent, int typography
 	if (typography == TYPOGRAPHY__TITLE)
 	{
 		lv_obj_add_style(panel->label, &black_text_style, LV_PART_MAIN);
-		lv_obj_set_style_text_font(panel->label, &lv_font_montserrat_bold_20, LV_PART_MAIN);
+		lv_obj_set_style_text_font(panel->label, &lv_font_montserrat_bold_18, LV_PART_MAIN);
 	} else
 	if (typography == TYPOGRAPHY__SUBTITLE)
 	{

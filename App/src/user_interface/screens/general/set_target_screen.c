@@ -11,8 +11,12 @@
  */
 
 
+
+/* Includes ------------------------------------------------------------------*/
+#include <general/set_target_screen.h>
+
+
 /* Private includes ----------------------------------------------------------*/
-#include "set_target_screen.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -20,25 +24,26 @@
 #include <errno.h>
 
 // Screens
-#include "select_channel_screen.h"
+#include <general/select_channel_screen.h>
+#include <general/settings_screen.h>
 
 // Styles
-#include "colors.h"
-#include "text_styles.h"
-#include "solid_color_bg_styles.h"
+#include <colors.h>
+#include <text_styles.h>
+#include <solid_color_bg_styles.h>
 
 // Fonts
-#include "fonts_config.h"
+#include <fonts_config.h>
 
 // Panels
-#include "title_panel.h"
+#include <title_panel.h>
 
 // Buttons
-#include "back_btn.h"
-#include "enter_btn_target.h"
+#include <back_btn.h>
+#include <enter_btn_target.h>
 
 // Type definitions
-#include "type_defines.h"
+#include <type_defines.h>
 
 
 /* Private variables ---------------------------------------------------------*/
@@ -55,10 +60,7 @@ static title_panel_t page_header_subtitle;
 
 // Back button
 static btn_t back_btn;
-static back_btn_cb_ctx_t back_btn_cb_ctx = {
-	.back_btn_cb_ptr = select_channel_screen_load,
-	.param = SETTING_OPTION__SET_TARGET
-};
+static back_btn_cb_ctx_t back_btn_cb_ctx;
 
 // Enter button
 static btn_t enter_btn;
@@ -109,21 +111,28 @@ static target_t * current_target_type_ptr  = NULL;
 static unit_t   * current_target_unit_ptr  = NULL;
 
 // Selected flow info
-static double selected_target_value  = 0.0;
-static target_t selected_target_type = TARGET__VOLUME;
-static unit_t selected_target_unit   = UNIT__ML_PER_MIN;
+static double   selected_target_value  =   0.0;
+static target_t selected_target_type   =   TARGET__VOLUME;
+static unit_t   selected_target_unit   =   UNIT__ML;
 
 
 /* Exported variables --------------------------------------------------------*/
 
-double current_target_value_ch1 = 0.0;
-double current_target_value_ch2 = 0.0;
+// CHANNEL 1
+extern target_t current_target_type_ch1;     // TARGET TYPE     = VOLUME
+extern double   current_target_value_ch1;    // TARGET VALUE    = 0.0
+extern unit_t   current_target_unit_ch1;     // TARGET UNIT     = mL/min
 
-target_t current_target_type_ch1 = TARGET__VOLUME;
-target_t current_target_type_ch2 = TARGET__VOLUME;
+// CHANNEL 2
+extern target_t current_target_type_ch2;      // TARGET TYPE     = VOLUME
+extern double   current_target_value_ch2;     // TARGET VALUE    = 0.0
+extern unit_t   current_target_unit_ch2;      // TARGET UNIT     = mL/min
 
-unit_t current_target_unit_ch1 = UNIT__ML_PER_MIN;
-unit_t current_target_unit_ch2 = UNIT__ML_PER_MIN;
+// MICROFLUIDICS
+extern target_t current_target_type_uf;       // TARGET TYPE     = VOLUME
+extern double   current_target_value_uf;      // TARGET VALUE    = 0.0
+extern unit_t   current_target_unit_uf;       // TARGET UNIT     = mL/min
+
 
 
 
@@ -131,7 +140,7 @@ unit_t current_target_unit_ch2 = UNIT__ML_PER_MIN;
 
 /* Private function prototypes -----------------------------------------------*/
 
-static void create_screen(void);
+static void screen_create(void);
 
 // Button matrix (numeric keyboard) handler
 static void keyboard_event_handler(lv_event_t * e);
@@ -152,14 +161,17 @@ static void update_ui_post_saved(void);
 
 void set_target_screen_create(void)
 {
-	create_screen();
+	screen_create();
 }
 
 
 void set_target_screen_load(int selected_channel_option)
 {
-	if(selected_channel_option == CHANNEL__CH1)
+	switch ((channel_t)selected_channel_option)
 	{
+	// MODE = INJECTION | SELECTED CHANNEL = CH1
+	case CHANNEL__CH1:
+
 		title_panel_set_text(&page_header_subtitle, "CHANNEL 1");
 
 		// Update local variables - 'selected'
@@ -172,9 +184,15 @@ void set_target_screen_load(int selected_channel_option)
 		current_target_type_ptr  = &current_target_type_ch1;
 		current_target_unit_ptr  = &current_target_unit_ch1;
 
-	} else
-	if (selected_channel_option == CHANNEL__CH2)
-	{
+		// Set back button context
+		back_btn_cb_ctx.back_btn_cb_ptr = select_channel_screen_load;
+		back_btn_cb_ctx.param = SETTING_OPTION__SET_TARGET;
+
+		break;
+
+	// MODE = INJECTION | SELECTED CHANNEL = CH2
+	case CHANNEL__CH2:
+
 		title_panel_set_text(&page_header_subtitle, "CHANNEL 2");
 
 		// Update local variables - 'selected'
@@ -186,19 +204,49 @@ void set_target_screen_load(int selected_channel_option)
 		current_target_type_ptr  = &current_target_type_ch2;
 		current_target_value_ptr = &current_target_value_ch2;
 		current_target_unit_ptr  = &current_target_unit_ch2;
+
+		// Set back button context
+		back_btn_cb_ctx.back_btn_cb_ptr = select_channel_screen_load;
+		back_btn_cb_ctx.param = SETTING_OPTION__SET_TARGET;
+
+		break;
+
+	// MODE = MICROFLUIDICS
+	case CHANNEL__MICROFLUIDICS:
+
+		title_panel_set_text(&page_header_subtitle, "MICROFLUIDICS");
+
+		// Update local variables - 'selected'
+		selected_target_type  = current_target_type_uf;
+		selected_target_value = current_target_value_uf;
+		selected_target_unit  = current_target_unit_uf;
+
+		// Update reference to current vabiables
+		current_target_type_ptr  = &current_target_type_uf;
+		current_target_value_ptr = &current_target_value_uf;
+		current_target_unit_ptr  = &current_target_unit_uf;
+
+		// Set back button context
+		back_btn_cb_ctx.back_btn_cb_ptr = settings_screen_load;
+		back_btn_cb_ctx.param = SETTING_OPTION__NO_OPTION;
+
+		break;
+
+
+	case CHANNEL__NO_CHANNEL:
+		break;
 	}
+
+	// Set back button callback context
+	back_btn_set_cb_ctx(&back_btn, &back_btn_cb_ctx);
 
 	// Update flow rate view box
 	char str[10];
 
 	if (selected_target_value == 0.0)
-	{
 	    snprintf(str, sizeof(str), "%.1f", selected_target_value);
-	}
 	else
-	{
 	    snprintf(str, sizeof(str), "%.4f", selected_target_value);
-	}
 
 	strncpy(keyboard_result, str, sizeof(keyboard_result) - 1);
 	keyboard_result[sizeof(keyboard_result) - 1] = '\0';
@@ -208,7 +256,7 @@ void set_target_screen_load(int selected_channel_option)
 	// Update unit view box
 	update_ui_unit_label();
 
-	// Define enter cb ctx
+	// Set enter button callback context
 	enter_btn_ctx.current_target_type_ptr  = current_target_type_ptr;
 	enter_btn_ctx.current_target_value_ptr  = current_target_value_ptr;
 	enter_btn_ctx.current_target_unit_ptr = current_target_unit_ptr;
@@ -219,6 +267,7 @@ void set_target_screen_load(int selected_channel_option)
 	enter_btn_target_set_cb_ctx(&enter_btn, &enter_btn_ctx);
 
 
+	// Load screen
 	lv_screen_load(screen);
 }
 
@@ -228,7 +277,7 @@ void set_target_screen_load(int selected_channel_option)
 
 /* Creation function ---------------------------------------------------------*/
 
-static void create_screen(void)
+static void screen_create(void)
 {
 	screen = lv_obj_create(NULL);
 
@@ -362,7 +411,7 @@ static void create_screen(void)
 	 * ========================================= */
 
 	// Back button
-	back_btn_create(screen, &back_btn, &back_btn_cb_ctx);
+	back_btn_create(screen, &back_btn);
 
 	// Enter button
 	enter_btn_target_create(screen, &enter_btn);
