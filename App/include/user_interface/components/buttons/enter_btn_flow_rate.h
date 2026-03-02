@@ -33,8 +33,12 @@ typedef void (* update_ui_cb_t)(void);
 typedef struct {
 	double * current_flow_rate_ptr;
 	unit_t * current_flow_unit_ptr;
+
 	double * selected_flow_rate_ptr;
 	unit_t * selected_flow_unit_ptr;
+
+	motor_params_t * current_motor_params_ptr;
+
 	update_ui_cb_t update_ui_cb;
 
 } enter_btn_flow_rate_cb_ctx_t;

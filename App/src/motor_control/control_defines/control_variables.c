@@ -9,8 +9,6 @@ pump_mode_t current_operation_mode = PUMP_MODE__INJECTION;
 
 
 
-
-
 /* =========================================
  *    MOTOR CONTROL
  * ========================================= */
@@ -20,6 +18,7 @@ pump_mode_t current_operation_mode = PUMP_MODE__INJECTION;
 
 channel_state_t channel_state_ch1 = CHANNEL_STATE__STOPPED;
 channel_state_t channel_state_ch2 = CHANNEL_STATE__STOPPED;
+channel_state_t channel_state_uf  = CHANNEL_STATE__STOPPED;
 
 
 /* TARGET -----------------------------------*/
@@ -50,6 +49,9 @@ unit_t current_flow_unit_ch1 = UNIT__ML_PER_MIN;          // FLOW UNIT = mL/min
 double current_flow_rate_ch2 = 0.0;                       // FLOW RATE = 0.0
 unit_t current_flow_unit_ch2 = UNIT__ML_PER_MIN;          // FLOW UNIT = mL/min
 
+double current_tfr = 0.0;                                // TOTAL FLOW RATE = 0.0
+unit_t current_tfr_unit = UNIT__ML_PER_MIN;              // TFR UNIT = mL/min
+
 
 /* SYRINGE DIAMETER ----------------------------------------------------------*/
 
@@ -64,8 +66,36 @@ frr_t current_frr = {                                    // FLOW RATE RATIO = 1:
 	.ch2 = 1
 };
 
-double current_tfr = 0.0;                                // TOTAL FLOW RATE = 0.0
-unit_t current_tfr_unit = UNIT__ML_PER_MIN;              // TFR UNIT = mL/min
+
+/* MOTORS INFO STRUCT --------------------------------------------------------*/
+
+motor_params_t ch1_params = {
+	.state        = CHANNEL_STATE__STOPPED,
+	.target_type  = TARGET__VOLUME,
+	.target_value = 0.0,
+	.target_unit  = UNIT__ML,
+	.flow_rate    = 0.0,
+	.flow_unit    = UNIT__ML_PER_MIN
+};
+
+motor_params_t ch2_params = {
+	.state        = CHANNEL_STATE__STOPPED,
+	.target_type  = TARGET__VOLUME,
+	.target_value = 0.0,
+	.target_unit  = UNIT__ML,
+	.flow_rate    = 0.0,
+	.flow_unit    = UNIT__ML_PER_MIN
+};
+
+motor_params_t uf_params = {
+	.state        = CHANNEL_STATE__STOPPED,
+	.target_type  = TARGET__VOLUME,
+	.target_value = 0.0,
+	.target_unit  = UNIT__ML,
+	.flow_rate    = 0.0,
+	.flow_unit    = UNIT__ML_PER_MIN
+};
+
 
 
 /* =========================================

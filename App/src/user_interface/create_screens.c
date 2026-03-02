@@ -32,6 +32,7 @@
 #include <general/set_syringe_diameter_screen.h>
 
 #include <microfluidics/set_flow_rate_params_screen.h>
+#include <microfluidics/set_flow_rate_ratio_screen.h>
 
 
 
@@ -50,4 +51,5 @@ void create_screens(void)
 	set_syringe_diameter_screen_create();
 
 	set_flow_rate_params_screen_create();
+	set_flow_rate_ratio_screen_create();
 }

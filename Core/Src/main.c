@@ -21,16 +21,21 @@
   */
 
 
+
+/* Includes ------------------------------------------------------------------*/
+#include <main.h>
+
+
 /* Private includes ----------------------------------------------------------*/
-#include "main.h"
 
 #include <stdio.h>
+#include <stdbool.h>
 
 // System
-#include "error_handler.h"
-#include "system_clock_config.h"
-#include "mpu_config.h"
-#include "period_elapsed_cb.h"
+#include <error_handler.h>
+#include <system_clock_config.h>
+#include <mpu_config.h>
+#include <period_elapsed_cb.h>
 
 // Peripherals
 #include "spi1_init.h"
@@ -38,11 +43,14 @@
 #include "dma_init.h"
 #include "gpio_init.h"
 
+// Auxiliary functions
+#include <motor_params_equal.h>
+
 // LVGL
 #include "lvgl.h"
 #include "drivers/display/ili9341/lv_ili9341.h"
-
 #include "ili9341_driver_callbacks.h"
+#include <touchpad_read_lvgl_callback.h>
 
 // Touch
 #include "xpt2046.h"
@@ -53,15 +61,17 @@
 #include "init_styles.h"
 
 // System
-#include "type_defines.h"
+#include <type_defines.h>
 
 
 // SCREENS
 #include <create_screens.h>
 #include <injection/main_screen_injection_mode.h>
-#include <general/set_syringe_diameter_screen.h>
-//#include "set_flow_rate_screen.h"
-//#include "set_target_screen.h"
+
+
+
+/* Private typedef -----------------------------------------------------------*/
+typedef StaticSemaphore_t osStaticMutexDef_t;
 
 
 
@@ -73,19 +83,43 @@ extern SPI_HandleTypeDef hspi3; // LCD
 
 /* Private variables ---------------------------------------------------------*/
 
-// LVGL
+/* LVGL -------------------------------------*/
+
 lv_display_t *lcd_disp;
 volatile int lcd_bus_busy = 0;
 
-// RTOS
-osThreadId_t lvgl_task_handle;
+
+/* RTOS -------------------------------------*/
+
+// MUTEXES
+osMutexId_t channels_info_mutex_handle;
+osStaticMutexDef_t channels_info_mutex_control_block;
+const osMutexAttr_t channels_info_mutex_attributes = {
+  .name = "channels_info_mutex",
+  .cb_mem = &channels_info_mutex_control_block,
+  .cb_size = sizeof(channels_info_mutex_control_block),
+};
+
+// TASKS
+
+osThreadId_t lvgl_task_handle;                 // LVGL TASK
 const osThreadAttr_t lvgl_task_attributes = {
 	.name       = "lvgl_task",
 	.stack_size = 1024 * 4 * 2,
 	.priority   = (osPriority_t)osPriorityNormal
 };
 
-// XPT2046
+
+osThreadId_t motor_control_task_handle;        // MOTOR CONTROL TASK
+const osThreadAttr_t motor_control_task_attributes = {
+	.name       = "motor_control_task",
+	.stack_size = 1024 * 4,
+	.priority   = (osPriority_t)osPriorityAboveNormal
+};
+
+
+/* XPT2046 DRIVER ---------------------------*/
+
 XPT2046_Handler touch_handler;
 XPT2046_ConnectionData cnt_touch = {
     .hspi     = &hspi1,
@@ -96,6 +130,30 @@ XPT2046_ConnectionData cnt_touch = {
     .exti_irq = TOUCH_IRQ_EXTI_IRQn
 };
 
+
+// LOGIC
+
+motor_params_t last_ch1_params_;
+motor_params_t last_ch2_params_;
+motor_params_t last_uf_params_;
+
+
+/* EXPORTED ---------------------------------*/
+
+// CURRENT OPERATION MODE
+extern pump_mode_t current_operation_mode;
+
+// MOTOR PARAMS STRUCT
+extern motor_params_t ch1_params;
+extern motor_params_t ch2_params;
+extern motor_params_t uf_params;
+
+// MICROFLUIDICS PARAM
+extern frr_t current_frr;
+
+// SYRINGE DIAMETERS
+extern double current_syringe_diameter_ch1;
+extern double current_syringe_diameter_ch2;
 
 
 /* Debug private variables --------------------------------------------------*/
@@ -110,8 +168,11 @@ lv_obj_t *ui_touch_marker;
 /* Private function prototypes -----------------------------------------------*/
 
 // LVGL
-void lvgl_task_callback(void *argument);
 void ui_init(lv_display_t *disp);
+
+// TASKS
+void lvgl_task_callback(void * argument);
+void motor_control_task_callback(void * argument);
 
 // TOUCH
 void touchpad_read_cb(lv_indev_t * indev, lv_indev_data_t * data);
@@ -168,8 +229,21 @@ int main(void)
 	 *    RTOS features
 	 * ========================================= */
 
-	lvgl_task_handle = osThreadNew(lvgl_task_callback, NULL, &lvgl_task_attributes);
+	// MUTEXES
+	channels_info_mutex_handle = osMutexNew(&channels_info_mutex_attributes);
 
+	// TASKS
+	lvgl_task_handle = osThreadNew(
+			lvgl_task_callback,
+			NULL,
+			&lvgl_task_attributes
+	);
+
+	motor_control_task_handle = osThreadNew(
+			motor_control_task_callback,
+			NULL,
+			&motor_control_task_attributes
+	);
 
 	/* =========================================
 	 *    Scheduler start
@@ -179,11 +253,15 @@ int main(void)
 }
 
 
+
 /* =========================================
  *    Tasks Callbacks
  * ========================================= */
 
-void lvgl_task_callback(void *argument)
+
+/* LVGL -------------------------------------*/
+
+void lvgl_task_callback(void * argument)
 {
 	// Initialize LVGL
 	// XPT2046_InitTouch(&touch1, 20, &cnt_touch);
@@ -254,8 +332,8 @@ void lvgl_task_callback(void *argument)
 	create_screens();
 
 	// Load main screen
-//	main_screen_load__injection_mode__(SETTING_OPTION__NO_OPTION);
-	set_syringe_diameter_screen_load(CHANNEL__CH1);
+	main_screen_load__injection_mode__(SETTING_OPTION__NO_OPTION);
+
 
 
 
@@ -277,35 +355,82 @@ void lvgl_task_callback(void *argument)
 }
 
 
-///* =========================================
-// *    Touch callback
-// * ========================================= */
+/* MOTOR CONTROL ----------------------------*/
 
+void motor_control_task_callback(void * argument)
+{
+	for(;;)
+	{
+		// Wait until lvgl task notify to wake up
+		osThreadFlagsWait(0x01, osFlagsWaitAny, osWaitForever);
+
+		// Declare motors params
+		pump_mode_t current_operation_mode_;
+
+		motor_params_t ch1_params_;
+		motor_params_t ch2_params_;
+		motor_params_t uf_params_;
+
+		double syringe_diameter_ch1_;
+		double syringe_diameter_ch2_;
+
+
+		frr_t flow_rate_ratio_;
+
+		// Get motors params
+		{
+			osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+
+			// OPERATION MODE
+			current_operation_mode_ = current_operation_mode;
+
+			// MOTOR PARAMS
+			ch1_params_ = ch1_params;
+			ch2_params_ = ch2_params;
+			uf_params_  = uf_params;
+
+			// SYRINGE DIAMETER
+			syringe_diameter_ch1_ = current_syringe_diameter_ch1;
+			syringe_diameter_ch2_ = current_syringe_diameter_ch2;
+
+			// FLOW RATE RATIO
+			flow_rate_ratio_ = current_frr;
+
+
+			// motors_params_ = motors_params;
+			osMutexRelease(channels_info_mutex_handle);
+		}
+
+		bool update_ch1 = motor_params_equal(&ch1_params_, &last_ch1_params_);
+		bool update_ch2 = motor_params_equal(&ch2_params_, &last_ch2_params_);
+		bool update_uf  = motor_params_equal(&uf_params_,  &last_uf_params_);
+
+		// calcular e aplicar novos valores
+		if (update_ch1)
+		{
+			// calcular e aplicar
+		}
+
+		if (update_ch2)
+		{
+			// calcular e aplicar
+		}
+
+		if (update_uf)
+		{
+			// calcular e aplicar
+		}
+	}
+}
+
+
+/* =========================================
+ *    Touch callback
+ * ========================================= */
 
 void touchpad_read_cb(lv_indev_t * indev, lv_indev_data_t * data)
 {
-    if (touch_handler.click)
-    {
-        tPoint display_point;
-        XPT2046_ConvertPoint(&display_point, &touch_handler.point, &touch_handler.coef);
-
-        data->point.x = (int16_t)display_point.y;
-        data->point.y = LCD_V_RES - (int16_t)display_point.x;
-        data->state = LV_INDEV_STATE_PRESSED;
-
-#if DEBUG_TOUCH
-        if(ui_touch_marker != NULL)
-        {
-            lv_obj_set_pos(ui_touch_marker, (int16_t)display_point.x - 5, (int16_t)display_point.y - 5);
-        }
-#endif // DEBUG_TOUCH
-
-        touch_handler.click = 0;
-    }
-    else
-    {
-        data->state = LV_INDEV_STATE_RELEASED;
-    }
+	touchpad_read_lvgl_callback(indev, data, &touch_handler);
 }
 
 

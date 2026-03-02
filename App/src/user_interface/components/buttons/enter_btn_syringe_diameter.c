@@ -19,6 +19,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 
+#include <cmsis_os.h>
+
 // Styles
 #include <text_styles.h>
 #include <solid_color_bg_styles.h>
@@ -28,6 +30,11 @@
 
 // Type defines
 #include <type_defines.h>
+
+
+
+/* Exported variables --------------------------------------------------------*/
+extern osMutexId_t channels_info_mutex_handle;
 
 
 
@@ -82,7 +89,11 @@ static void enter_btn_event_cb(lv_event_t * e)
         return;
 
     // Save new value
-    *(ctx->current_syringe_diameter_value_ptr) = *(ctx->selected_syringe_diameter_value_ptr);
+    {
+    	osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+    	*(ctx->current_syringe_diameter_value_ptr) = *(ctx->selected_syringe_diameter_value_ptr);
+    	osMutexRelease(channels_info_mutex_handle);
+    }
 
     // Update UI
     ctx->update_ui_cb();

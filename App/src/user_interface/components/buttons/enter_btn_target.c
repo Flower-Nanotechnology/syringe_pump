@@ -19,6 +19,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 
+#include <cmsis_os.h>
+
 // Styles
 #include <text_styles.h>
 #include <solid_color_bg_styles.h>
@@ -28,6 +30,11 @@
 
 // Type defines
 #include <type_defines.h>
+
+
+
+/* Exported variables --------------------------------------------------------*/
+extern osMutexId_t channels_info_mutex_handle;
 
 
 
@@ -88,6 +95,15 @@ static void enter_btn_event_cb(lv_event_t * e)
     *(ctx->current_target_type_ptr) = *(ctx->selected_target_type_ptr);
     *(ctx->current_target_value_ptr) = *(ctx->selected_target_value_ptr);
     *(ctx->current_target_unit_ptr) = *(ctx->selected_target_unit_ptr);
+
+    // Save in multi-thread variable
+    {
+    	osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+		(ctx->current_motor_params_ptr)->target_type = *(ctx->selected_target_type_ptr);
+		(ctx->current_motor_params_ptr)->target_value = *(ctx->selected_target_value_ptr);
+		(ctx->current_motor_params_ptr)->target_unit = *(ctx->selected_target_unit_ptr);
+    	osMutexRelease(channels_info_mutex_handle);
+    }
 
     // Update UI
     ctx->update_ui_cb();

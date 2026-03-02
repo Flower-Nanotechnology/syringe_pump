@@ -110,6 +110,8 @@ static double   * current_target_value_ptr = NULL;
 static target_t * current_target_type_ptr  = NULL;
 static unit_t   * current_target_unit_ptr  = NULL;
 
+static motor_params_t * current_motor_params_ptr = NULL;
+
 // Selected flow info
 static double   selected_target_value  =   0.0;
 static target_t selected_target_type   =   TARGET__VOLUME;
@@ -133,7 +135,10 @@ extern target_t current_target_type_uf;       // TARGET TYPE     = VOLUME
 extern double   current_target_value_uf;      // TARGET VALUE    = 0.0
 extern unit_t   current_target_unit_uf;       // TARGET UNIT     = mL/min
 
-
+// MOTOR PARAMS STRUCT
+extern motor_params_t ch1_params;
+extern motor_params_t ch2_params;
+extern motor_params_t uf_params;
 
 
 
@@ -183,6 +188,7 @@ void set_target_screen_load(int selected_channel_option)
 		current_target_value_ptr = &current_target_value_ch1;
 		current_target_type_ptr  = &current_target_type_ch1;
 		current_target_unit_ptr  = &current_target_unit_ch1;
+		current_motor_params_ptr = &ch1_params;
 
 		// Set back button context
 		back_btn_cb_ctx.back_btn_cb_ptr = select_channel_screen_load;
@@ -204,6 +210,7 @@ void set_target_screen_load(int selected_channel_option)
 		current_target_type_ptr  = &current_target_type_ch2;
 		current_target_value_ptr = &current_target_value_ch2;
 		current_target_unit_ptr  = &current_target_unit_ch2;
+		current_motor_params_ptr = &ch2_params;
 
 		// Set back button context
 		back_btn_cb_ctx.back_btn_cb_ptr = select_channel_screen_load;
@@ -225,6 +232,7 @@ void set_target_screen_load(int selected_channel_option)
 		current_target_type_ptr  = &current_target_type_uf;
 		current_target_value_ptr = &current_target_value_uf;
 		current_target_unit_ptr  = &current_target_unit_uf;
+		current_motor_params_ptr = &uf_params;
 
 		// Set back button context
 		back_btn_cb_ctx.back_btn_cb_ptr = settings_screen_load;
@@ -260,6 +268,7 @@ void set_target_screen_load(int selected_channel_option)
 	enter_btn_ctx.current_target_type_ptr  = current_target_type_ptr;
 	enter_btn_ctx.current_target_value_ptr  = current_target_value_ptr;
 	enter_btn_ctx.current_target_unit_ptr = current_target_unit_ptr;
+	enter_btn_ctx.current_motor_params_ptr = current_motor_params_ptr;
 	enter_btn_ctx.selected_target_type_ptr  = &selected_target_type;
 	enter_btn_ctx.selected_target_value_ptr  = &selected_target_value;
 	enter_btn_ctx.selected_target_unit_ptr = &selected_target_unit;

@@ -6,7 +6,7 @@
  ******************************************************************************
  *
  * Author: Thiago Oliveira
- *   Date: Dezember, 2025
+ *   Date: March, 2026
  *
  ******************************************************************************
  */
@@ -92,6 +92,7 @@ static const char time_unit_dp_options[] = "hour\n"
 										   "min\n"
 										   "sec";
 
+
 /* =========================================
  *    LOGIC
  * ========================================= */
@@ -102,6 +103,8 @@ static bool wrong_value_alert = false;
 // Current flow info
 static double * current_flow_rate_ptr = NULL;
 static unit_t * current_flow_unit_ptr = NULL;
+
+static motor_params_t * current_motor_params_ptr = NULL;
 
 // Selected flow info
 static double selected_flow_rate = 0.0;
@@ -122,6 +125,10 @@ extern unit_t current_flow_unit_ch2;          // FLOW UNIT = mL/min
 extern double current_tfr;                    // FLOW RATE = 0.0
 extern unit_t current_tfr_unit;               // FLOW UNIT = mL/min
 
+// MOTOR PARAMS STRUCT
+extern motor_params_t ch1_params;
+extern motor_params_t ch2_params;
+extern motor_params_t uf_params;
 
 
 /* Private function prototypes -----------------------------------------------*/
@@ -159,6 +166,7 @@ void set_flow_rate_screen_load(int selected_channel_option)
 	// MODE = INJECTION | SELECTED CHANNEL = CH1
 	case CHANNEL__CH1:
 
+		title_panel_set_text(&page_header_title, "FLOW RATE");
 		title_panel_set_text(&page_header_subtitle, "CHANNEL 1");
 
 		// Update local variables - 'selected'
@@ -168,6 +176,7 @@ void set_flow_rate_screen_load(int selected_channel_option)
 		// Update reference to current vabiables
 		current_flow_rate_ptr = &current_flow_rate_ch1;
 		current_flow_unit_ptr = &current_flow_unit_ch1;
+		current_motor_params_ptr = &ch1_params;
 
 		// Set back button context
 		back_btn_cb_ctx.back_btn_cb_ptr = select_channel_screen_load;
@@ -178,6 +187,7 @@ void set_flow_rate_screen_load(int selected_channel_option)
 	// MODE = INJECTION | SELECTED CHANNEL = CH2
 	case CHANNEL__CH2:
 
+		title_panel_set_text(&page_header_title, "FLOW RATE");
 		title_panel_set_text(&page_header_subtitle, "CHANNEL 2");
 
 		// Update local variables - 'selected'
@@ -187,6 +197,7 @@ void set_flow_rate_screen_load(int selected_channel_option)
 		// Update reference to current vabiables
 		current_flow_rate_ptr = &current_flow_rate_ch2;
 		current_flow_unit_ptr = &current_flow_unit_ch2;
+		current_motor_params_ptr = &ch2_params;
 
 		// Set back button context
 		back_btn_cb_ctx.back_btn_cb_ptr = select_channel_screen_load;
@@ -197,7 +208,8 @@ void set_flow_rate_screen_load(int selected_channel_option)
 	// MODE = MICROFLUIDICS
 	case CHANNEL__MICROFLUIDICS:
 
-		title_panel_set_text(&page_header_subtitle, "TOTAL FLOW RATE");
+		title_panel_set_text(&page_header_title, "TOTAL FLOW RATE");
+		title_panel_set_text(&page_header_subtitle, " ");
 
 		// Update local variables - 'selected'
 		selected_flow_rate = current_tfr;
@@ -206,6 +218,7 @@ void set_flow_rate_screen_load(int selected_channel_option)
 		// Update reference to current vabiables
 		current_flow_rate_ptr = &current_tfr;
 		current_flow_unit_ptr = &current_tfr_unit;
+		current_motor_params_ptr = &uf_params;
 
 		// Set back button context
 		back_btn_cb_ctx.back_btn_cb_ptr = set_flow_rate_params_screen_load;
@@ -241,6 +254,7 @@ void set_flow_rate_screen_load(int selected_channel_option)
 	// Define enter cb ctx
 	enter_btn_ctx.current_flow_rate_ptr  = current_flow_rate_ptr;
 	enter_btn_ctx.current_flow_unit_ptr  = current_flow_unit_ptr;
+	enter_btn_ctx.current_motor_params_ptr = current_motor_params_ptr;
 	enter_btn_ctx.selected_flow_rate_ptr = &selected_flow_rate;
 	enter_btn_ctx.selected_flow_unit_ptr = &selected_flow_unit;
 	enter_btn_ctx.update_ui_cb = update_ui_post_saved;
@@ -268,7 +282,6 @@ static void create_screen(void)
 
 	// Title
 	title_panel_create(&page_header_title, screen, TYPOGRAPHY__TITLE);
-	title_panel_set_text(&page_header_title, "FLOW RATE");
 
 	// Subtitle
 	title_panel_create(&page_header_subtitle, screen, TYPOGRAPHY__SUBTITLE);

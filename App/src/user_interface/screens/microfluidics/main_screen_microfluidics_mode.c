@@ -18,10 +18,17 @@
 
 
 /* Private includes ----------------------------------------------------------*/
-#include <injection/main_screen_injection_mode.h>
+
+#include <cmsis_os.h>
+
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <errno.h>
 
 // Screen
-#include <general/settings_screen.h>
+#include <general/settings_screen.h>                        // settings button
+#include <injection/main_screen_injection_mode.h>           // Mode drop-down
 
 // Styles
 #include <solid_color_bg_styles.h>
@@ -35,18 +42,16 @@
 #include <type_defines.h>
 
 
-#include <string.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <errno.h>
-
-
 
 /* Private variables ---------------------------------------------------------*/
 
 /* =========================================
  *    LOGIC
  * ========================================= */
+
+/* RTOS -------------------------------------*/
+extern osThreadId_t motor_control_task_handle;
+
 
 /* OPERATION MODE ---------------------------*/
 extern pump_mode_t current_operation_mode;
@@ -55,6 +60,7 @@ extern pump_mode_t current_operation_mode;
 /* MOTOR STATUS -----------------------------*/
 extern channel_state_t channel_state_ch1;
 extern channel_state_t channel_state_ch2;
+extern channel_state_t channel_state_uf;
 
 
 /* TARGET -----------------------------------*/
@@ -86,9 +92,10 @@ extern double current_flow_rate_ch2;
 extern unit_t current_flow_unit_ch2;
 
 // MICROFLUIDICS
-extern frr_t  current_frr;
 extern double current_tfr;
 extern unit_t current_tfr_unit;
+
+extern frr_t  current_frr;
 
 
 /* SYRING DIAMETER --------------------------*/
@@ -186,9 +193,6 @@ static void update_ui_frr_unit_label(void);
 
 /* BUTTON CALLBACKS ------------------------*/
 static void settings_btn_event_cb(lv_event_t * e);
-static void ch1_run_btn_event_cb(lv_event_t * e);
-static void ch1_back_btn_event_cb(lv_event_t * e);
-static void ch1_forward_btn_event_cb(lv_event_t * e);
 static void run_btn_event_cb(lv_event_t * e);
 static void back_btn_event_cb(lv_event_t * e);
 static void forward_btn_event_cb(lv_event_t * e);
@@ -711,40 +715,66 @@ static void settings_btn_event_cb(lv_event_t * e)
 	settings_screen_load(SETTING_OPTION__NO_OPTION);
 }
 
-static void ch1_run_btn_event_cb(lv_event_t * e)
-{
-	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_YELLOW), LV_PART_MAIN);
-}
 
-static void ch1_back_btn_event_cb(lv_event_t * e)
-{
-	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_PINK), LV_PART_MAIN);
-}
 
-static void ch1_forward_btn_event_cb(lv_event_t * e)
-{
-	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_ORANGE), LV_PART_MAIN);
-}
+/* RUN BUTTON ------------------------------*/
 
 static void run_btn_event_cb(lv_event_t * e)
 {
-	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_PURPLE), LV_PART_MAIN);
+	if(run_btn == NULL || run_btn_icon == NULL)
+		return;
+
+	switch(channel_state_uf)
+	{
+	// CHANNEL STATE = INFUSING
+	case CHANNEL_STATE__INFUSING:
+		channel_state_uf = CHANNEL_STATE__STOPPED;               // Update channel state
+		lv_label_set_text(run_btn_icon, LV_SYMBOL_PAUSE);        // Update button icon
+		break;
+
+	// CHANNEL STATE = STOPPED
+	case CHANNEL_STATE__STOPPED:
+		default:
+			channel_state_uf = CHANNEL_STATE__INFUSING;          // Update channel state
+			lv_label_set_text(run_btn_icon, LV_SYMBOL_PLAY);     // Update button icon
+			break;
+	}
+
+	// Wake motor control thread up
+	osThreadFlagsSet(motor_control_task_handle, 0x01);
 }
+
+
+
+/* BACK BUTTON -----------------------------*/
 
 static void back_btn_event_cb(lv_event_t * e)
 {
 	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_BROWN), LV_PART_MAIN);
 }
 
+
+
+/* FORWARD BUTTON --------------------------*/
+
 static void forward_btn_event_cb(lv_event_t * e)
 {
 	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_GREY), LV_PART_MAIN);
 }
 
+
+
+
+/* CH1 STATUS BUTTON -----------------------*/
+
 static void ch1_btn_event_cb(lv_event_t * e)
 {
 	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_YELLOW), LV_PART_MAIN);
 }
+
+
+
+/* CH2 STATUS BUTTON -----------------------*/
 
 static void ch2_btn_event_cb(lv_event_t * e)
 {
@@ -790,99 +820,49 @@ static void mode_dropdown_event_handler(lv_event_t * e)
         {
         // INJECTION
         case 0:
-			{   // TODO adicionar mutex
 
-				current_operation_mode = PUMP_MODE__INJECTION;
+			current_operation_mode = PUMP_MODE__INJECTION;
 
-				/* Reset channels flow rate ----------------*/
+			/* Reset channels flow rate ----------------*/
 
-				// MICROFLUIDCS
-				current_target_type_uf = TARGET__VOLUME;
-				current_target_value_uf= 0.0;
-				current_target_unit_uf = UNIT__ML;
+			// MICROFLUIDCS
+			current_target_type_uf = TARGET__VOLUME;
+			current_target_value_uf= 0.0;
+			current_target_unit_uf = UNIT__ML;
 
-				// CHANNEL 1
-				channel_state_ch1 = CHANNEL_STATE__STOPPED;
+			// CHANNEL 1
+			channel_state_ch1 = CHANNEL_STATE__STOPPED;
 
-				current_flow_rate_ch1 = 0.0;
-				current_flow_unit_ch1 = UNIT__ML_PER_MIN;
+			current_flow_rate_ch1 = 0.0;
+			current_flow_unit_ch1 = UNIT__ML_PER_MIN;
 
-				current_target_type_ch1 = TARGET__VOLUME;
-				current_target_value_ch1= 0.0;
-				current_target_unit_ch1 = UNIT__ML;
+			current_target_type_ch1 = TARGET__VOLUME;
+			current_target_value_ch1= 0.0;
+			current_target_unit_ch1 = UNIT__ML;
 
-				current_syringe_diameter_ch1 = 14.5;
+			current_syringe_diameter_ch1 = 14.5;
 
-				// CHANNEL 2
-				channel_state_ch2 = CHANNEL_STATE__STOPPED;
+			// CHANNEL 2
+			channel_state_ch2 = CHANNEL_STATE__STOPPED;
 
-				current_flow_rate_ch2 = 0.0;
-				current_flow_unit_ch2 = UNIT__ML_PER_MIN;
+			current_flow_rate_ch2 = 0.0;
+			current_flow_unit_ch2 = UNIT__ML_PER_MIN;
 
-				current_target_type_ch2 = TARGET__VOLUME;
-				current_target_value_ch2= 0.0;
-				current_target_unit_ch2 = UNIT__ML;
+			current_target_type_ch2 = TARGET__VOLUME;
+			current_target_value_ch2= 0.0;
+			current_target_unit_ch2 = UNIT__ML;
 
-				current_syringe_diameter_ch2 = 14.5;
-			}
+			current_syringe_diameter_ch2 = 14.5;
+
         	main_screen_load__injection_mode__(SETTING_OPTION__NO_OPTION);
         	break;
 
         // MICROFLUIDICS
         case 1:
-//        	current_operation_mode = PUMP_MODE__MICROFLUIDICS;
         	break;
         }
     }
 }
-
-
-
-/* =========================================
- *    UI SETTERS
- * ========================================= */
-
-
-///* CH1 RUN BTN ICON ----------------------------------------------------------*/
-//
-//void set_ch1_run_btn_icon(int state)
-//{
-//	if(ch1_run_btn == NULL || ch1_run_btn_icon == NULL)
-//		return;
-//
-//	switch(state)
-//	{
-//		case CHANNEL_STATE__INFUSING:
-//			lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PAUSE);
-//			break;
-//
-//		case CHANNEL_STATE__STOPPED:
-//			default:
-//				lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PLAY);
-//
-//	}
-//}
-//
-//
-///* CH2 RUN BTN ICON ----------------------------------------------------------*/
-//
-//void set_run_btn_icon(int state)
-//{
-//	if(run_btn == NULL || run_btn_icon == NULL)
-//		return;
-//
-//	switch(state)
-//	{
-//		case CHANNEL_STATE__INFUSING:
-//			lv_label_set_text(run_btn_icon, LV_SYMBOL_PAUSE);
-//			break;
-//
-//		case CHANNEL_STATE__STOPPED:
-//			default:
-//				lv_label_set_text(run_btn_icon, LV_SYMBOL_PLAY);
-//
-//	}
-//}
 
 
 

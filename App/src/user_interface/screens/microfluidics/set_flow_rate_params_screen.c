@@ -18,9 +18,9 @@
 /* Private includes ----------------------------------------------------------*/
 
 // Screens
-#include <general/settings_screen.h>                // back button
-#include <general/set_flow_rate_screen.h>           // channel button
-#include <microfluidics/set_target_screen.h>              // channel button
+#include <general/settings_screen.h>                      // back button
+#include <general/set_flow_rate_screen.h>                 // channel button
+#include <microfluidics/set_flow_rate_ratio_screen.h>     // channel button
 
 // Styles
 #include <text_styles.h>
@@ -193,5 +193,5 @@ static void set_tfr_screen_load_cb(lv_event_t * e)
 
 static void set_frr_screen_load_cb(lv_event_t * e)
 {
-	// Load na tela de seleção de flow rate ratio
+	set_flow_rate_ratio_screen_load(CHANNEL__MICROFLUIDICS);
 }
