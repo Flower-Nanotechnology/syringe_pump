@@ -23,11 +23,11 @@
 
 
 /* Includes ------------------------------------------------------------------*/
-#include "stm32h7xx_hal.h"
-#include "error_handler.h"
+#include <stm32h7xx_hal.h>
+#include <error_handler.h>
 
 
-/* Private variables ---------------------------------------------------------*/
+/* Public variables ----------------------------------------------------------*/
 SPI_HandleTypeDef hspi1;
 
 

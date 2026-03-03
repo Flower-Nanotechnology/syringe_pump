@@ -18,7 +18,15 @@ extern "C" {
 #endif
 
 
-/* Exported functions prototypes ---------------------------------------------*/
+/* Includes ------------------------------------------------------------------*/
+#include <stm32h7xx_hal.h>
+
+
+/* Public variables ----------------------------------------------------------*/
+extern SPI_HandleTypeDef hspi1;  // TOUCH
+
+
+/* Public functions prototypes -----------------------------------------------*/
 void spi1_init_wrapper(void);
 
 

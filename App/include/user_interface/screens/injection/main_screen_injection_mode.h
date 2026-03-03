@@ -30,11 +30,6 @@ void main_screen_create__injection_mode__(void);
 void main_screen_load__injection_mode__(int selected_setting_option);
 
 
-//// SETTINGS BLOCK
-//void ui_update_ch1_run_btn_icon_settings(int state);
-//void ui_update_ch2_run_btn_icon_settings(int state);
-
-
 #ifdef __cplusplus
 }
 #endif

@@ -10,16 +10,16 @@
  ******************************************************************************
  */
 
-#ifndef INC_SYSTEM_INIT_DMA_INIT_H_
-#define INC_SYSTEM_INIT_DMA_INIT_H_
+#ifndef INC_SYSTEM_INIT_GPIO_INIT_H_
+#define INC_SYSTEM_INIT_GPIO_INIT_H_
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 
-/* Exported functions prototypes ---------------------------------------------*/
-void dma_init_wrapper(void);
+/* Public functions prototypes -----------------------------------------------*/
+void gpio_init_wrapper(void);
 
 
 #ifdef __cplusplus
@@ -27,4 +27,4 @@ void dma_init_wrapper(void);
 #endif
 
 
-#endif /* INC_SYSTEM_INIT_DMA_INIT_H_ */
+#endif /* INC_SYSTEM_INIT_GPIO_INIT_H_ */

@@ -38,7 +38,13 @@ extern "C" {
 
 /* Private defines -----------------------------------------------------------*/
 
-// Hardware localization: LCD PINS
+
+/* =========================================
+ *    PINS
+ * ========================================= */
+
+/* DISPLAY LCD ------------------------------*/
+
 #define LCD_SDI_Pin GPIO_PIN_12
 #define LCD_SDI_Port GPIOC
 
@@ -55,7 +61,8 @@ extern "C" {
 #define LCD_RESET_GPIO_Port GPIOD
 
 
-// Hardware localization: TOUCH PINS
+/* TOUCH ------------------------------------*/
+
 #define TOUCH_SCK_Pin GPIO_PIN_5
 #define TOUCH_SCK_GPIO_Port GPIOA
 
@@ -73,16 +80,61 @@ extern "C" {
 #define TOUCH_IRQ_EXTI_IRQn EXTI9_5_IRQn
 
 
+/* MOTORS -----------------------------------*/
+
+// CHANNEL 1
+#define CH1_STEP_Pin GPIO_PIN_9
+#define CH1_STEP_GPIO_Port GPIOA
+#define CH1_DIR_Pin GPIO_PIN_11
+#define CH1_DIR_GPIO_Port GPIOB
+
+#define CH1_M0_Pin GPIO_PIN_4
+#define CH1_M0_GPIO_Port GPIOC
+#define CH1_M1_Pin GPIO_PIN_11
+#define CH1_M1_GPIO_Port GPIOG
+#define CH1_M2_Pin GPIO_PIN_3
+#define CH1_M2_GPIO_Port GPIOB
+
+// CHANNEL 2
+#define CH2_STEP_Pin GPIO_PIN_8
+#define CH2_STEP_GPIO_Port GPIOC
+#define CH2_DIR_Pin GPIO_PIN_12
+#define CH2_DIR_GPIO_Port GPIOB
+
+#define CH2_M0_Pin GPIO_PIN_13
+#define CH2_M0_GPIO_Port GPIOG
+#define CH2_M1_Pin GPIO_PIN_14
+#define CH2_M1_GPIO_Port GPIOG
+#define CH2_M2_Pin GPIO_PIN_4
+#define CH2_M2_GPIO_Port GPIOB
+
+
+/* =========================================
+ *    LVGL
+ * ========================================= */
+
 // ILI9341 driver callbacks
 #define  BUS_SPI3_POLL_TIMEOUT  0x1000U
-
 
 // Display params
 #define  LCD_H_RES  240
 #define  LCD_V_RES  320
 
+
+/* =========================================
+ *    MECANIC SYSTEM
+ * ========================================= */
+
+#define LEAD_SCREW_PITCH 2
+
+#define MAX_MOTOR_STEP_PER_SECOND 500
+
+
+
 /* Debug defines -------------------------------------------------------------*/
+
 #define DEBUG_TOUCH 0
+#define CALIBRATE_TOUCH 0
 
 
 #ifdef __cplusplus

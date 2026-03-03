@@ -22,8 +22,8 @@
   */
 
 /* Includes ------------------------------------------------------------------*/
-#include "main.h"
-#include "error_handler.h"
+#include <main.h>
+#include <error_handler.h>
 
 
 /* External variables --------------------------------------------------------*/
@@ -37,11 +37,16 @@ void HAL_MspInit(void)
 {
 	__HAL_RCC_SYSCFG_CLK_ENABLE();
 
-	/* System interrupt init*/
-	/* PendSV_IRQn interrupt configuration */
+	// System interrupt init
+	// PendSV_IRQn interrupt configuration
 	HAL_NVIC_SetPriority(PendSV_IRQn, 15, 0);
 }
 
+
+
+/* =========================================
+ *    SPI
+ * ========================================= */
 
 /**
   * @brief SPI MSP Initialization
@@ -103,7 +108,8 @@ void HAL_SPI_MspInit(SPI_HandleTypeDef *hspi)
 		};
 		HAL_GPIO_Init(TOUCH_SDI_GPIO_Port, &GPIO_InitStruct);
 	}
-	else if(hspi->Instance==SPI3)
+
+	if(hspi->Instance==SPI3)
 	{
 		// Initializes the peripherals clock
 		PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_SPI3;
@@ -167,6 +173,8 @@ void HAL_SPI_MspInit(SPI_HandleTypeDef *hspi)
 	}
 }
 
+
+
 /**
   * @brief SPI MSP De-Initialization
   * This function freeze the hardware resources used
@@ -188,8 +196,8 @@ void HAL_SPI_MspDeInit(SPI_HandleTypeDef *hspi)
 
 		//	PA7  ------> SPI1_MOSI
 		HAL_GPIO_DeInit(GPIOA, TOUCH_SDI_Pin);
-
 	}
+
 	if(hspi->Instance==SPI3)
 	{
 		// Peripheral clock disable
@@ -206,6 +214,100 @@ void HAL_SPI_MspDeInit(SPI_HandleTypeDef *hspi)
 
 	    // SPI3 interrupt DeInit
 	    HAL_NVIC_DisableIRQ(SPI3_IRQn);
+	}
+}
 
+
+
+
+/* =========================================
+ *    TIMER
+ * ========================================= */
+
+/**
+  * @brief TIM_Base MSP Initialization
+  * This function configures the hardware resources used in this example
+  * @param htim_base: TIM_Base handle pointer
+  * @retval None
+  */
+void HAL_TIM_Base_MspInit(TIM_HandleTypeDef* htim_base)
+{
+	if(htim_base->Instance==TIM1)
+	{
+		// Peripheral clock enable
+		__HAL_RCC_TIM1_CLK_ENABLE();
+
+		// TIM1 interrupt Init
+		HAL_NVIC_SetPriority(TIM1_UP_IRQn, 5, 0);
+		HAL_NVIC_EnableIRQ(TIM1_UP_IRQn);
+	}
+
+	if(htim_base->Instance==TIM8)
+	{
+		// Peripheral clock enable
+		__HAL_RCC_TIM8_CLK_ENABLE();
+
+		// TIM8 interrupt Init
+		HAL_NVIC_SetPriority(TIM8_UP_TIM13_IRQn, 5, 0);
+		HAL_NVIC_EnableIRQ(TIM8_UP_TIM13_IRQn);
+	}
+}
+
+void HAL_TIM_MspPostInit(TIM_HandleTypeDef* htim)
+{
+	GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+	if(htim->Instance==TIM1)
+	{
+		__HAL_RCC_GPIOA_CLK_ENABLE();
+
+		//	PA9  ------> TIM1_CH2
+		GPIO_InitStruct.Pin = CH1_STEP_Pin;
+		GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+		GPIO_InitStruct.Pull = GPIO_NOPULL;
+		GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+		GPIO_InitStruct.Alternate = GPIO_AF1_TIM1;
+		HAL_GPIO_Init(CH1_STEP_GPIO_Port, &GPIO_InitStruct);
+	}
+
+	else if(htim->Instance==TIM8)
+	{
+		__HAL_RCC_GPIOC_CLK_ENABLE();
+
+		//	PC8  ------> TIM8_CH3
+		GPIO_InitStruct.Pin = CH2_STEP_Pin;
+		GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+		GPIO_InitStruct.Pull = GPIO_NOPULL;
+		GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+		GPIO_InitStruct.Alternate = GPIO_AF3_TIM8;
+		HAL_GPIO_Init(CH2_STEP_GPIO_Port, &GPIO_InitStruct);
+	}
+}
+
+
+/**
+  * @brief TIM_Base MSP De-Initialization
+  * This function freeze the hardware resources used in this example
+  * @param htim_base: TIM_Base handle pointer
+  * @retval None
+  */
+void HAL_TIM_Base_MspDeInit(TIM_HandleTypeDef* htim_base)
+{
+	if(htim_base->Instance==TIM1)
+	{
+		// Peripheral clock disable
+		__HAL_RCC_TIM1_CLK_DISABLE();
+
+		// TIM1 interrupt DeInit
+		HAL_NVIC_DisableIRQ(TIM1_UP_IRQn);
+	}
+
+	if(htim_base->Instance==TIM8)
+	{
+		// Peripheral clock disable
+		__HAL_RCC_TIM8_CLK_DISABLE();
+
+		// TIM8 interrupt DeInit
+		HAL_NVIC_DisableIRQ(TIM8_UP_TIM13_IRQn);
 	}
 }

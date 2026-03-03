@@ -1,30 +1,30 @@
 /*
  ******************************************************************************
- * @file           : spi3_init.h
- * @brief          : Function prototype of wrapper to init SPI3
+ * @file           : dma_init.h
+ * @brief          : DMA initialization function prototype
  ******************************************************************************
  *
  * Author: Thiago Oliveira
- *   Date: December, 2025
+ *   Date: Dezember, 2025
  *
  ******************************************************************************
  */
 
-#ifndef INC_SYSTEM_INIT_SPI3_INIT_H_
-#define INC_SYSTEM_INIT_SPI3_INIT_H_
+#ifndef INC_SYSTEM_INIT_DMA_INIT_H_
+#define INC_SYSTEM_INIT_DMA_INIT_H_
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 
-/* Exported functions prototypes ---------------------------------------------*/
-void spi3_init_wrapper(void);
+/* Public functions prototypes -----------------------------------------------*/
+void dma_init_wrapper(void);
 
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* INC_SYSTEM_INIT_SPI3_INIT_H_ */
 
+#endif /* INC_SYSTEM_INIT_DMA_INIT_H_ */

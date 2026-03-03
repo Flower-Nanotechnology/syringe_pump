@@ -50,11 +50,17 @@
  * ========================================= */
 
 /* RTOS -------------------------------------*/
+extern osMutexId_t channels_info_mutex_handle;
 extern osThreadId_t motor_control_task_handle;
 
 
 /* OPERATION MODE ---------------------------*/
 extern pump_mode_t current_operation_mode;
+
+
+/* MOTOR PARAMS -----------------------------*/
+extern motor_params_t ch1_params;
+extern motor_params_t ch2_params;
 
 
 /* MOTOR STATUS -----------------------------*/
@@ -783,7 +789,7 @@ static void settings_block_create(void)
 	/* CHANNEL 2 FORWARD BUTTON ICON ---------------------------------------------*/
 	ch2_forward_btn_icon = lv_label_create(ch2_forward_btn);
 	lv_obj_add_style(ch2_forward_btn_icon, &white_text_style, LV_PART_MAIN);
-	lv_obj_set_style_text_font(ch2_run_btn_icon,  &lv_font_montserrat_22, LV_PART_MAIN);
+	lv_obj_set_style_text_font(ch2_forward_btn_icon,  &lv_font_montserrat_22, LV_PART_MAIN);
 	lv_label_set_text(ch2_forward_btn_icon, LV_SYMBOL_NEXT);
 	lv_obj_center(ch2_forward_btn_icon);
 }
@@ -822,12 +828,30 @@ static void ch1_run_btn_event_cb(lv_event_t * e)
 		lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
 		break;
 
+	// CHANNEL STATE = GO BACKWARD
+	case CHANNEL_STATE__GO_BACKWARD:
+		channel_state_ch1 = CHANNEL_STATE__STOPPED;                // Update channel state
+		lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
+		break;
+
+	// CHANNEL STATE = GO FORWARD
+	case CHANNEL_STATE__GO_FORWARD:
+		channel_state_ch1 = CHANNEL_STATE__STOPPED;                // Update channel state
+		lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
+		break;
+
 	// CHANNEL STATE = STOPPED
 	case CHANNEL_STATE__STOPPED:
-		default:
-			channel_state_ch1 = CHANNEL_STATE__INFUSING;           // Update channel state
-			lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PAUSE);  // Update button icon
-			break;
+		channel_state_ch1 = CHANNEL_STATE__INFUSING;               // Update channel state
+		lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PAUSE);      // Update button icon
+		break;
+	}
+
+	// Update ch1_params global obj
+	{
+		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+		ch1_params.state = channel_state_ch1;
+		osMutexRelease(channels_info_mutex_handle);
 	}
 
 	// Wake motor control thread up
@@ -840,7 +864,18 @@ static void ch1_run_btn_event_cb(lv_event_t * e)
 
 static void ch1_back_btn_event_cb(lv_event_t * e)
 {
-	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_PURPLE), LV_PART_MAIN);
+	channel_state_ch1 = CHANNEL_STATE__GO_BACKWARD;        // Update channel state
+	lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PAUSE);  // Update button icon
+
+	// Update ch1_params global obj
+	{
+		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+		ch1_params.state = channel_state_ch1;
+		osMutexRelease(channels_info_mutex_handle);
+	}
+
+	// Wake motor control thread up
+	osThreadFlagsSet(motor_control_task_handle, 0x01);
 }
 
 
@@ -849,7 +884,18 @@ static void ch1_back_btn_event_cb(lv_event_t * e)
 
 static void ch1_forward_btn_event_cb(lv_event_t * e)
 {
-	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_ORANGE), LV_PART_MAIN);
+	channel_state_ch1 = CHANNEL_STATE__GO_FORWARD;         // Update channel state
+	lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PAUSE);  // Update button icon
+
+	// Update ch1_params global obj
+	{
+		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+		ch1_params.state = channel_state_ch1;
+		osMutexRelease(channels_info_mutex_handle);
+	}
+
+	// Wake motor control thread up
+	osThreadFlagsSet(motor_control_task_handle, 0x01);
 }
 
 
@@ -866,15 +912,33 @@ static void ch2_run_btn_event_cb(lv_event_t * e)
 	// CHANNEL STATE = INFUSING
 	case CHANNEL_STATE__INFUSING:
 		channel_state_ch2 = CHANNEL_STATE__STOPPED;                // Update channel state
-		lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PLAY);      // Update button icon
+		lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
+		break;
+
+	// CHANNEL STATE = GO BACKWARD
+	case CHANNEL_STATE__GO_BACKWARD:
+		channel_state_ch2 = CHANNEL_STATE__STOPPED;                // Update channel state
+		lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
+		break;
+
+	// CHANNEL STATE = GO FORWARD
+	case CHANNEL_STATE__GO_FORWARD:
+		channel_state_ch2 = CHANNEL_STATE__STOPPED;                // Update channel state
+		lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
 		break;
 
 	// CHANNEL STATE = STOPPED
 	case CHANNEL_STATE__STOPPED:
-		default:
-			channel_state_ch2 = CHANNEL_STATE__INFUSING;           // Update channel state
-			lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PAUSE);  // Update button icon
-			break;
+		channel_state_ch2 = CHANNEL_STATE__INFUSING;           // Update channel state
+		lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PAUSE);  // Update button icon
+		break;
+	}
+
+	// Update ch2_params global obj
+	{
+		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+		ch2_params.state = channel_state_ch2;
+		osMutexRelease(channels_info_mutex_handle);
 	}
 
 	// Wake motor control thread up
@@ -887,7 +951,18 @@ static void ch2_run_btn_event_cb(lv_event_t * e)
 
 static void ch2_back_btn_event_cb(lv_event_t * e)
 {
-	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_BROWN), LV_PART_MAIN);
+	channel_state_ch2 = CHANNEL_STATE__GO_BACKWARD;        // Update channel state
+	lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PAUSE);  // Update button icon
+
+	// Update ch2_params global obj
+	{
+		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+		ch2_params.state = channel_state_ch2;
+		osMutexRelease(channels_info_mutex_handle);
+	}
+
+	// Wake motor control thread up
+	osThreadFlagsSet(motor_control_task_handle, 0x01);
 }
 
 
@@ -896,7 +971,18 @@ static void ch2_back_btn_event_cb(lv_event_t * e)
 
 static void ch2_forward_btn_event_cb(lv_event_t * e)
 {
-	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_GREY), LV_PART_MAIN);
+	channel_state_ch2 = CHANNEL_STATE__GO_FORWARD;         // Update channel state
+	lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PAUSE);  // Update button icon
+
+	// Update ch2_params global obj
+	{
+		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+		ch2_params.state = channel_state_ch2;
+		osMutexRelease(channels_info_mutex_handle);
+	}
+
+	// Wake motor control thread up
+	osThreadFlagsSet(motor_control_task_handle, 0x01);
 }
 
 

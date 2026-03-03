@@ -28,7 +28,7 @@
 #include "error_handler.h"
 
 
-/* Private variables ---------------------------------------------------------*/
+/* Public variables ----------------------------------------------------------*/
 SPI_HandleTypeDef hspi3;
 DMA_HandleTypeDef hdma_spi3_tx;
 

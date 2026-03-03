@@ -50,12 +50,16 @@
  * ========================================= */
 
 /* RTOS -------------------------------------*/
+extern osMutexId_t channels_info_mutex_handle;
 extern osThreadId_t motor_control_task_handle;
 
 
 /* OPERATION MODE ---------------------------*/
 extern pump_mode_t current_operation_mode;
 
+
+/* MOTOR PARAMS -----------------------------*/
+extern motor_params_t uf_params;
 
 /* MOTOR STATUS -----------------------------*/
 extern channel_state_t channel_state_ch1;
@@ -694,7 +698,7 @@ static void settings_block_create(void)
 	forward_btn_icon = lv_label_create(forward_btn);
 	lv_obj_add_style(forward_btn_icon, &white_text_style, LV_PART_MAIN);
 	lv_obj_set_style_text_font(run_btn_icon,  &lv_font_montserrat_22, LV_PART_MAIN);
-	lv_label_set_text(forward_btn_icon, LV_SYMBOL_NEXT);
+	lv_label_set_text(run_btn_icon, LV_SYMBOL_NEXT);
 	lv_obj_center(forward_btn_icon);
 }
 
@@ -737,6 +741,13 @@ static void run_btn_event_cb(lv_event_t * e)
 			break;
 	}
 
+	// Update ch1_params global obj
+	{
+		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+		uf_params.state = channel_state_uf;
+		osMutexRelease(channels_info_mutex_handle);
+	}
+
 	// Wake motor control thread up
 	osThreadFlagsSet(motor_control_task_handle, 0x01);
 }
@@ -747,7 +758,18 @@ static void run_btn_event_cb(lv_event_t * e)
 
 static void back_btn_event_cb(lv_event_t * e)
 {
-	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_BROWN), LV_PART_MAIN);
+	channel_state_uf = CHANNEL_STATE__GO_BACKWARD;        // Update channel state
+	lv_label_set_text(run_btn_icon, LV_SYMBOL_PAUSE);     // Update button icon
+
+	// Update uf_params global obj
+	{
+		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+		uf_params.state = channel_state_uf;
+		osMutexRelease(channels_info_mutex_handle);
+	}
+
+	// Wake motor control thread up
+	osThreadFlagsSet(motor_control_task_handle, 0x01);
 }
 
 
@@ -756,7 +778,18 @@ static void back_btn_event_cb(lv_event_t * e)
 
 static void forward_btn_event_cb(lv_event_t * e)
 {
-	lv_obj_set_style_bg_color(lv_screen_active(), lv_palette_main(LV_PALETTE_GREY), LV_PART_MAIN);
+	channel_state_uf = CHANNEL_STATE__GO_FORWARD;         // Update channel state
+	lv_label_set_text(run_btn_icon, LV_SYMBOL_PAUSE);     // Update button icon
+
+	// Update uf_params global obj
+	{
+		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+		uf_params.state = channel_state_uf;
+		osMutexRelease(channels_info_mutex_handle);
+	}
+
+	// Wake motor control thread up
+	osThreadFlagsSet(motor_control_task_handle, 0x01);
 }
 
 

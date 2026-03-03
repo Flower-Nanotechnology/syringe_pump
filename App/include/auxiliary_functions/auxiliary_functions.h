@@ -10,8 +10,8 @@
  ******************************************************************************
  */
 
-#ifndef INCLUDE_AUXILIARY_FUNCTIONS_MOTOR_PARAMS_EQUAL_H_
-#define INCLUDE_AUXILIARY_FUNCTIONS_MOTOR_PARAMS_EQUAL_H_
+#ifndef INCLUDE_AUXILIARY_FUNCTIONS_AUXILIARY_FUNCTIONS_H_
+#define INCLUDE_AUXILIARY_FUNCTIONS_AUXILIARY_FUNCTIONS_H_
 
 
 #ifdef __cplusplus
@@ -20,17 +20,18 @@ extern "C" {
 
 
 /* Includes ------------------------------------------------------------------*/
-#include <control_params_defines.h>
+#include <type_defines.h>
 #include <stdbool.h>
 
 
 /* Public functions ----------------------------------------------------------*/
 bool motor_params_equal(const motor_params_t * a, const motor_params_t * b);
-
+double get_K_fullmode(double syringe_diameter);
+double get_flow_rate_ml_per_min(double flow_rate, unit_t flow_unit);
 
 #ifdef __cplusplus
 }
 #endif
 
 
-#endif /* INCLUDE_AUXILIARY_FUNCTIONS_MOTOR_PARAMS_EQUAL_H_ */
+#endif /* INCLUDE_AUXILIARY_FUNCTIONS_AUXILIARY_FUNCTIONS_H_ */

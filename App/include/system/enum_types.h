@@ -31,7 +31,9 @@ typedef enum {
 /* CHANNEL STATE TYPE --------------------------------------------------------*/
 typedef enum {
 	CHANNEL_STATE__INFUSING,
-	CHANNEL_STATE__STOPPED
+	CHANNEL_STATE__STOPPED,
+	CHANNEL_STATE__GO_BACKWARD,
+	CHANNEL_STATE__GO_FORWARD
 } channel_state_t;
 
 
@@ -114,6 +116,16 @@ typedef enum {
 	SCREEN__SET_FLOW_RATE_RATIO,
 } screen_t;
 
+
+/* MICROSTEP TYPE ------------------------------------------------------------*/
+typedef enum {
+	MICROSTEP__1,
+	MICROSTEP__2,
+	MICROSTEP__4,
+	MICROSTEP__8,
+	MICROSTEP__16,
+	MICROSTEP__32
+} microstep_t;
 
 
 #ifdef __cplusplus
