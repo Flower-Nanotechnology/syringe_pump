@@ -224,12 +224,9 @@ void main_screen_create__microfluidics_mode__(void)
 
 void main_screen_load__microfluidics_mode__(int selected_setting_option)
 {
-	{ 	// TODO adicionar mutex
-
-		/* Update screen control variables ---------*/
-		previous_screen = current_screen;
-		current_screen = SCREEN__MAIN_SCREEN_INJECTION;
-	}
+	/* Update screen control variables ---------*/
+	previous_screen = current_screen;
+	current_screen = SCREEN__MAIN_SCREEN_INJECTION;
 
 
 	/* UPDATE DROP-DOWN ------------------------*/
@@ -729,14 +726,14 @@ static void run_btn_event_cb(lv_event_t * e)
 	// CHANNEL STATE = INFUSING
 	case CHANNEL_STATE__INFUSING:
 		channel_state_uf = CHANNEL_STATE__STOPPED;               // Update channel state
-		lv_label_set_text(run_btn_icon, LV_SYMBOL_PAUSE);        // Update button icon
+		lv_label_set_text(run_btn_icon, LV_SYMBOL_PLAY);         // Update button icon
 		break;
 
 	// CHANNEL STATE = STOPPED
 	case CHANNEL_STATE__STOPPED:
 		default:
 			channel_state_uf = CHANNEL_STATE__INFUSING;          // Update channel state
-			lv_label_set_text(run_btn_icon, LV_SYMBOL_PLAY);     // Update button icon
+			lv_label_set_text(run_btn_icon, LV_SYMBOL_PAUSE);    // Update button icon
 			break;
 	}
 
@@ -821,9 +818,15 @@ static void mode_dropdown_event_handler(lv_event_t * e)
         // INJECTION
         case 0:
 
+        	/* UPDATE OPERATION MODE -------------------*/
 			current_operation_mode = PUMP_MODE__INJECTION;
 
-			/* Reset channels flow rate ----------------*/
+
+			/* UPDATE RUN BUTTON ICON ------------------*/
+        	lv_label_set_text(run_btn_icon, LV_SYMBOL_PLAY);
+
+
+        	/* RESET CONTROL VARIABLES -----------------*/
 
 			// MICROFLUIDCS
 			current_target_type_uf = TARGET__VOLUME;

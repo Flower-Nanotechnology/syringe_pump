@@ -818,15 +818,15 @@ static void ch1_run_btn_event_cb(lv_event_t * e)
 	{
 	// CHANNEL STATE = INFUSING
 	case CHANNEL_STATE__INFUSING:
-		channel_state_ch1 = CHANNEL_STATE__STOPPED;               // Update channel state
-		lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PAUSE);     // Update button icon
+		channel_state_ch1 = CHANNEL_STATE__STOPPED;                // Update channel state
+		lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
 		break;
 
 	// CHANNEL STATE = STOPPED
 	case CHANNEL_STATE__STOPPED:
 		default:
-			channel_state_ch1 = CHANNEL_STATE__INFUSING;          // Update channel state
-			lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PLAY);  // Update button icon
+			channel_state_ch1 = CHANNEL_STATE__INFUSING;           // Update channel state
+			lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PAUSE);  // Update button icon
 			break;
 	}
 
@@ -865,15 +865,15 @@ static void ch2_run_btn_event_cb(lv_event_t * e)
 	{
 	// CHANNEL STATE = INFUSING
 	case CHANNEL_STATE__INFUSING:
-		channel_state_ch2 = CHANNEL_STATE__STOPPED;               // Update channel state
-		lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PAUSE);     // Update button icon
+		channel_state_ch2 = CHANNEL_STATE__STOPPED;                // Update channel state
+		lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PLAY);      // Update button icon
 		break;
 
 	// CHANNEL STATE = STOPPED
 	case CHANNEL_STATE__STOPPED:
 		default:
-			channel_state_ch2 = CHANNEL_STATE__INFUSING;          // Update channel state
-			lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PLAY);  // Update button icon
+			channel_state_ch2 = CHANNEL_STATE__INFUSING;           // Update channel state
+			lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PAUSE);  // Update button icon
 			break;
 	}
 
@@ -960,9 +960,17 @@ static void mode_dropdown_event_handler(lv_event_t * e)
 
         // MICROFLUIDICS
         case 1:
+
+        	/* UPDATE OPERATION MODE -------------------*/
 			current_operation_mode = PUMP_MODE__MICROFLUIDICS;
 
-			/* Reset channels flow rate ----------------*/
+
+			/* UPDATE RUN BUTTON ICON ------------------*/
+        	lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PLAY);
+        	lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PLAY);
+
+
+			/* RESET CONTROL VARIABLES -----------------*/
 
 			// MICROFLUIDCS
 			channel_state_uf = CHANNEL_STATE__STOPPED;
