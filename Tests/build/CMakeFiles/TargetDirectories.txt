@@ -1,0 +1,3 @@
+/home/thiago/flower/projects/syringe_pump/syringe_pump/Tests/build/CMakeFiles/tests.dir
+/home/thiago/flower/projects/syringe_pump/syringe_pump/Tests/build/CMakeFiles/edit_cache.dir
+/home/thiago/flower/projects/syringe_pump/syringe_pump/Tests/build/CMakeFiles/rebuild_cache.dir

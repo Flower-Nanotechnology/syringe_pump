@@ -45,14 +45,6 @@ typedef struct {
 } motor_params_t;
 
 
-/* MOTOR PROGRESS STRUCT -------------*/
-typedef struct {
-    uint32_t total_steps_target;
-    uint32_t current_steps;
-    bool is_target_reached;
-} motor_target_control_t;
-
-
 #ifdef __cplusplus
 }
 #endif

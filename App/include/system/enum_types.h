@@ -119,12 +119,12 @@ typedef enum {
 
 /* MICROSTEP TYPE ------------------------------------------------------------*/
 typedef enum {
-	MICROSTEP__1,
-	MICROSTEP__2,
-	MICROSTEP__4,
-	MICROSTEP__8,
-	MICROSTEP__16,
-	MICROSTEP__32
+	MICROSTEP__1 = 1,
+	MICROSTEP__2 = 2,
+	MICROSTEP__4 = 4,
+	MICROSTEP__8 = 8,
+	MICROSTEP__16 = 16,
+	MICROSTEP__32 = 32
 } microstep_t;
 
 

@@ -83,8 +83,8 @@ extern "C" {
 /* MOTORS -----------------------------------*/
 
 // CHANNEL 1
-#define CH1_STEP_Pin GPIO_PIN_9
-#define CH1_STEP_GPIO_Port GPIOA
+#define CH1_STEP_Pin GPIO_PIN_1
+#define CH1_STEP_GPIO_Port GPIOB
 #define CH1_DIR_Pin GPIO_PIN_11
 #define CH1_DIR_GPIO_Port GPIOB
 
@@ -96,8 +96,8 @@ extern "C" {
 #define CH1_M2_GPIO_Port GPIOB
 
 // CHANNEL 2
-#define CH2_STEP_Pin GPIO_PIN_8
-#define CH2_STEP_GPIO_Port GPIOC
+#define CH2_STEP_Pin GPIO_PIN_10
+#define CH2_STEP_GPIO_Port GPIOB
 #define CH2_DIR_Pin GPIO_PIN_12
 #define CH2_DIR_GPIO_Port GPIOB
 

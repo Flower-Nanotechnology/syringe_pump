@@ -158,12 +158,3 @@ void TIM1_UP_IRQHandler(void)
 {
 	HAL_TIM_IRQHandler(&htim1);
 }
-
-
-/**
-  * @brief This function handles TIM8 update interrupt and TIM13 global interrupt.
-  */
-void TIM8_UP_TIM13_IRQHandler(void)
-{
-	HAL_TIM_IRQHandler(&htim8);
-}

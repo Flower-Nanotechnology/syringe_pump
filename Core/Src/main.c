@@ -45,7 +45,6 @@
 #include <dma_init.h>
 #include <gpio_init.h>
 #include <tim1_init.h>
-#include <tim8_init.h>
 
 // Auxiliary functions
 #include "lvgl.h"
@@ -137,47 +136,8 @@ XPT2046_ConnectionData cnt_touch = {
 
 
 /* =========================================
- *    LOGIC
+ *    EXPORTED
  * ========================================= */
-
-motor_params_t last_ch1_params_ = {
-	.state        = CHANNEL_STATE__STOPPED,
-	.target_type  = TARGET__VOLUME,
-	.target_value = 0.0,
-	.target_unit  = UNIT__ML,
-	.flow_rate    = 0.0,
-	.flow_unit    = UNIT__ML_PER_MIN
-};
-
-motor_params_t last_ch2_params_ = {
-	.state        = CHANNEL_STATE__STOPPED,
-	.target_type  = TARGET__VOLUME,
-	.target_value = 0.0,
-	.target_unit  = UNIT__ML,
-	.flow_rate    = 0.0,
-	.flow_unit    = UNIT__ML_PER_MIN
-};
-
-motor_params_t last_uf_params_ = {
-	.state        = CHANNEL_STATE__STOPPED,
-	.target_type  = TARGET__VOLUME,
-	.target_value = 0.0,
-	.target_unit  = UNIT__ML,
-	.flow_rate    = 0.0,
-	.flow_unit    = UNIT__ML_PER_MIN
-};
-
-double last_syringe_diameter_ch1_ = 14.5;
-double last_syringe_diameter_ch2_ = 14.5;
-
-double K_ch1_ = 0.0990779783;
-double K_ch2_ = 0.0990779783;
-
-int current_microstep_ch1_;
-int current_microstep_ch2_;
-
-
-/* EXPORTED ---------------------------------*/
 
 // CURRENT OPERATION MODE
 extern pump_mode_t current_operation_mode;
@@ -194,8 +154,8 @@ extern frr_t current_frr;
 extern double current_syringe_diameter_ch1;
 extern double current_syringe_diameter_ch2;
 
-extern motor_target_control_t ch1_target;
-extern motor_target_control_t ch2_target;
+extern volatile pump_channel_t pump_ch1;
+extern volatile pump_channel_t pump_ch2;
 
 
 /* Debug private variables --------------------------------------------------*/
@@ -263,19 +223,12 @@ int main(void)
 
 	// TIMERS
 	tim1_init_wrapper();
-	tim8_init_wrapper();
 
-
-
-	// Para garantir que PWM esteja parado antes de mexer
-	HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_2);
-	HAL_TIM_PWM_Stop(&htim8, TIM_CHANNEL_3);
-//
-//	HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_SET);
-//	__HAL_TIM_SET_PRESCALER(&htim1, 2399); // 240MHz / 2400 = 100kHz
-//	__HAL_TIM_SET_AUTORELOAD(&htim1, 199); // 100kHz / 500Hz - 1 = 199
-//	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, 100); // 50% duty cycle
-//	HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2);
+	{
+	    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+	    DWT->CYCCNT = 0;
+	    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+	}
 
 
 	/* =========================================
@@ -312,12 +265,12 @@ int main(void)
 
 
 
+
+
 /* =========================================
- *    Tasks Callbacks
+ *    LVGL TASK CALLBACK
  * ========================================= */
 
-
-/* LVGL -------------------------------------*/
 
 void lvgl_task_callback(void * argument)
 {
@@ -405,153 +358,211 @@ void lvgl_task_callback(void * argument)
 }
 
 
-/* MOTOR CONTROL ----------------------------*/
+
+
+
+/* =========================================
+ *    MOTOR CONTROL TASK CALLBACK
+ * ========================================= */
+
 
 void motor_control_task_callback(void * argument)
 {
+	pump_mode_t current_operation_mode_;
+
+	motor_params_t ch1_params_;
+	motor_params_t ch2_params_;
+	motor_params_t uf_params_;
+
+	frr_t flow_rate_ratio_;
+
+	const double timer_frequency = 20000.0;
+
+	double syringe_diameter_ch1_;
+	double syringe_diameter_ch2_;
+
+
+	motor_params_t last_ch1_params_ = {
+		.state        = CHANNEL_STATE__STOPPED,
+		.target_type  = TARGET__VOLUME,
+		.target_value = 0.0,
+		.target_unit  = UNIT__ML,
+		.flow_rate    = 0.0,
+		.flow_unit    = UNIT__ML_PER_MIN
+	};
+
+	motor_params_t last_ch2_params_ = {
+		.state        = CHANNEL_STATE__STOPPED,
+		.target_type  = TARGET__VOLUME,
+		.target_value = 0.0,
+		.target_unit  = UNIT__ML,
+		.flow_rate    = 0.0,
+		.flow_unit    = UNIT__ML_PER_MIN
+	};
+
+	motor_params_t last_uf_params_ = {
+		.state        = CHANNEL_STATE__STOPPED,
+		.target_type  = TARGET__VOLUME,
+		.target_value = 0.0,
+		.target_unit  = UNIT__ML,
+		.flow_rate    = 0.0,
+		.flow_unit    = UNIT__ML_PER_MIN
+	};
+
+
 	for(;;)
 	{
 		// Wait until lvgl task notify to wake up
-		uint32_t flags = osThreadFlagsWait(0x01|0x02|0x03, osFlagsWaitAny, osWaitForever);
+		uint32_t flag = osThreadFlagsWait(0x01, osFlagsWaitAny, osWaitForever);
 
-		motor_params_t ch1_params_;
-		motor_params_t ch2_params_;
-		motor_params_t uf_params_;
-
-		if (flags & 0x01)
+		// Get motors params
 		{
+			osMutexAcquire(channels_info_mutex_handle, osWaitForever);
 
-			// Declare motors params
-			pump_mode_t current_operation_mode_;
+			// OPERATION MODE
+			current_operation_mode_ = current_operation_mode;
+
+			// MOTOR PARAMS
+			ch1_params_ = ch1_params;
+			ch2_params_ = ch2_params;
+			uf_params_  = uf_params;
+
+			// SYRINGE DIAMETER
+			syringe_diameter_ch1_ = current_syringe_diameter_ch1;
+			syringe_diameter_ch2_ = current_syringe_diameter_ch2;
+
+			// FLOW RATE RATIO
+			flow_rate_ratio_ = current_frr;
 
 
-			double syringe_diameter_ch1_;
-			double syringe_diameter_ch2_;
+			// motors_params_ = motors_params;
+			osMutexRelease(channels_info_mutex_handle);
+		}
 
 
-			frr_t flow_rate_ratio_;
+		/* =========================================
+		 *    INJECTION MODE
+		 * ========================================= */
 
-			// Get motors params
+		if (current_operation_mode_ == PUMP_MODE__INJECTION)
+		{
+			/* =========================================
+			 *    CHANNEL 1
+			 * ========================================= */
+
+			bool update_ch1 = !(motor_params_equal(&ch1_params_, &last_ch1_params_));
+
+			if (update_ch1)
 			{
-				osMutexAcquire(channels_info_mutex_handle, osWaitForever);
-
-				// OPERATION MODE
-				current_operation_mode_ = current_operation_mode;
-
-				// MOTOR PARAMS
-				ch1_params_ = ch1_params;
-				ch2_params_ = ch2_params;
-				uf_params_  = uf_params;
-
-				// SYRINGE DIAMETER
-				syringe_diameter_ch1_ = current_syringe_diameter_ch1;
-				syringe_diameter_ch2_ = current_syringe_diameter_ch2;
-
-				// FLOW RATE RATIO
-				flow_rate_ratio_ = current_frr;
-
-
-				// motors_params_ = motors_params;
-				osMutexRelease(channels_info_mutex_handle);
-			}
-
-			// Get k
-			if (syringe_diameter_ch1_ != last_syringe_diameter_ch1_)
-			{
-				K_ch1_ = get_K_fullmode(syringe_diameter_ch1_);
-				last_syringe_diameter_ch1_ = syringe_diameter_ch1_;
-			}
-
-
-			if (syringe_diameter_ch2_ != last_syringe_diameter_ch2_)
-			{
-				K_ch2_ = get_K_fullmode(syringe_diameter_ch2_);
-				last_syringe_diameter_ch2_ = syringe_diameter_ch2_;
-			}
-
-			if (current_operation_mode_ == PUMP_MODE__INJECTION)
-			{
-				bool update_ch1 = !(motor_params_equal(&ch1_params_, &last_ch1_params_));
-				bool update_ch2 = !(motor_params_equal(&ch2_params_, &last_ch2_params_));
-
-				if (update_ch1)
+				switch (ch1_params_.state)
 				{
-					switch (ch1_params_.state)
-					{
-					// STOPPED
-					case CHANNEL_STATE__STOPPED:
-						HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_2);
-						break;
 
-					// GO BACKWARD
-					case CHANNEL_STATE__GO_BACKWARD:
-						set_microstep_drv8825(CHANNEL__CH1, MICROSTEP__1);
-						constant_move(CHANNEL__CH1, CHANNEL_STATE__GO_BACKWARD);
-						break;
-
-					// GO FORWARD
-					case CHANNEL_STATE__GO_FORWARD:
-						set_microstep_drv8825(CHANNEL__CH1, MICROSTEP__1);
-						constant_move(CHANNEL__CH1, CHANNEL_STATE__GO_FORWARD);
-						break;
-
-					// INFUSING
-					case CHANNEL_STATE__INFUSING:
-						HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_RESET);
-						double flow_rate_ch1_ = get_flow_rate_ml_per_min(ch1_params_.flow_rate, ch1_params_.flow_unit);
-						current_microstep_ch1_ = set_microstep(CHANNEL__CH1, flow_rate_ch1_, K_ch1_);
-						int pps = (int)(flow_rate_ch1_/K_ch1_);
-
-						motor_apply_pps(&htim1, TIM_CHANNEL_2, pps, current_microstep_ch1_);
-						break;
-					}
-
-
-					// Update last params
-					last_ch1_params_ = ch1_params_;
+				// STOPPED
+				case CHANNEL_STATE__STOPPED:
+				{
+//					__disable_irq();
+				    pump_ch1.running = false;
+				    pump_ch1.dds.increment = 0;
+				    pump_ch1.dds.accumulator = 0;
+				    pump_ch1.steps_target = 0;
+				    pump_ch1.steps_done = 0;
+//				    __enable_irq();
+					HAL_GPIO_WritePin(CH1_STEP_GPIO_Port, CH1_STEP_Pin, GPIO_PIN_RESET);
+					break;
 				}
 
-				if (update_ch2)
+				// GO BACKWARD
+				case CHANNEL_STATE__GO_BACKWARD:
 				{
-					switch (ch2_params_.state)
-					{
-					// STOPPED
-					case CHANNEL_STATE__STOPPED:
-						HAL_TIM_PWM_Stop(&htim8, TIM_CHANNEL_3);
-						break;
+					set_microstep_drv8825(CHANNEL__CH1, MICROSTEP__1);
+					HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_SET);
 
-					// GO BACKWARD
-					case CHANNEL_STATE__GO_BACKWARD:
-						set_microstep_drv8825(CHANNEL__CH2, MICROSTEP__1);
-						constant_move(CHANNEL__CH2, CHANNEL_STATE__GO_BACKWARD);
-						break;
+				    // 2. Configura os parâmetros de DDS para 500 PPS
+				    pump_ch1.dds.increment = 107374182;
+				    pump_ch1.dds.accumulator = 0;
 
-					// GO FORWARD
-					case CHANNEL_STATE__GO_FORWARD:
-						set_microstep_drv8825(CHANNEL__CH2, MICROSTEP__1);
-						constant_move(CHANNEL__CH2, CHANNEL_STATE__GO_FORWARD);
-						break;
-
-					// INFUSING
-					case CHANNEL_STATE__INFUSING:
-						HAL_GPIO_WritePin(CH2_DIR_GPIO_Port, CH2_DIR_Pin, GPIO_PIN_RESET);
-						double flow_rate_ch2_ = get_flow_rate_ml_per_min(ch2_params_.flow_rate, ch2_params_.flow_unit);
-						current_microstep_ch2_ = set_microstep(CHANNEL__CH2, flow_rate_ch2_, K_ch2_);
-						int pps = (int)(flow_rate_ch2_/K_ch2_);
-						motor_apply_pps(&htim8, TIM_CHANNEL_3, pps, current_microstep_ch2_);
-						break;
-					}
-
-					// Update last params
-					last_ch2_params_ = ch2_params_;
+				    // 3. Define um alvo "infinito" ou desabilita o check de target
+				    pump_ch1.steps_target = 0xFFFFFFFF;
+				    pump_ch1.running = true;
+					break;
 				}
+
+
+				// GO FORWARD
+				case CHANNEL_STATE__GO_FORWARD:
+				{
+					set_microstep_drv8825(CHANNEL__CH1, MICROSTEP__1);
+					HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_RESET);
+
+				    // 2. Configura os parâmetros de DDS para 500 PPS
+				    pump_ch1.dds.increment = 107374182;
+				    pump_ch1.dds.accumulator = 0;
+
+				    // 3. Define um alvo "infinito" ou desabilita o check de target
+				    pump_ch1.steps_target = 0xFFFFFFFF;
+				    pump_ch1.running = true;
+					break;
+				}
+
+				// INFUSING
+				case CHANNEL_STATE__INFUSING:
+				{
+					/* =========================================
+					 *    EVALUATE PARAMS
+					 * ========================================= */
+
+					// Convert flow rate to mL/sec
+					double flow_rate_ml_per_s =
+						convert_to_ml_per_sec(ch1_params_.flow_rate, ch1_params_.flow_unit);
+
+					// Get discrete volumetric gain at full mode
+					double discrete_volumetric_gain_full_mode =
+						get_volumetric_gain_full_mode(syringe_diameter_ch1_);
+
+					// Get microstep
+					microstep_t microstep =
+						select_microstep(flow_rate_ml_per_s, discrete_volumetric_gain_full_mode);
+
+					// Get discrete volumetric gain af microstep mode
+					double discrete_volumetric_gain_microstep_mode =
+						discrete_volumetric_gain_full_mode / microstep;
+
+					// Convert target to volume in ml
+					double target_volume_ml = convert_target_to_ml(
+						ch1_params_.target_type, ch1_params_.target_value, ch1_params_.target_unit, flow_rate_ml_per_s);
+
+					// Get steps target
+					uint32_t steps_target = (uint32_t)round(target_volume_ml / discrete_volumetric_gain_microstep_mode);
+
+					// Get pps
+					double pps = flow_rate_ml_per_s / discrete_volumetric_gain_microstep_mode;
+
+					// Get increment
+					uint32_t increment = (uint32_t)((pps * 4294967296.0) / timer_frequency);
+
+
+					pump_ch1.dds.increment = increment;
+
+					pump_ch1.steps_target = steps_target;
+					pump_ch1.steps_done = 0;
+
+					// Apply microstep to hardware
+					set_microstep_drv8825(CHANNEL__CH1, microstep);
+
+					// Set direction
+					HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_RESET);
+
+					// Run motor
+					pump_ch1.running = true;
+
+					break;
+				}
+
+				} /* switch */
+
+				// Update last params
+				last_ch1_params_ = ch1_params_;
 			}
-
-//			if (update_uf)
-//			{
-//				// calcular e aplicar
-//			}
-
 		}
 	}
 }
