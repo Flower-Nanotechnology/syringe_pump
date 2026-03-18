@@ -462,19 +462,27 @@ static void keyboard_event_handler(lv_event_t * e)
 			}
 			else
 			{
-				// decimal verification
-				char * dot = strchr(keyboard_result, '.');
-
-				if(dot != NULL)
+				if (strcmp(keyboard_result, "0") == 0 || strcmp(keyboard_result, "0.0") == 0)
 				{
-					size_t decimals = strlen(dot + 1);
+					strcpy(keyboard_result, txt);
+				}
+				else
+				{
+					// decimal verification
+					char * dot = strchr(keyboard_result, '.');
 
-					if(decimals >= 4)
-						return;
+					if(dot != NULL)
+					{
+						size_t decimals = strlen(dot + 1);
+
+						if(decimals >= 4)
+							return;
+					}
+
+					// Regular number
+					strncat(keyboard_result, txt, sizeof(keyboard_result) - len - 1);
 				}
 
-				// Regular number
-				strncat(keyboard_result, txt, sizeof(keyboard_result) - len - 1);
 			}
     	}
 

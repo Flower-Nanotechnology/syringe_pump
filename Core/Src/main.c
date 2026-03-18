@@ -47,18 +47,18 @@
 #include <tim1_init.h>
 
 // Auxiliary functions
-#include "lvgl.h"
-#include "drivers/display/ili9341/lv_ili9341.h"
-#include "ili9341_driver_callbacks.h"
+#include <lvgl.h>
+#include <drivers/display/ili9341/lv_ili9341.h>
+#include <ili9341_driver_callbacks.h>
 #include <touchpad_read_lvgl_callback.h>
 
 // Touch
-#include "xpt2046.h"
-#include "calibrate_touch.h"
-#include "demo.h"
+#include <xpt2046.h>
+#include <calibrate_touch.h>
+#include <demo.h>
 
 // Screens
-#include "init_styles.h"
+#include <init_styles.h>
 
 // System
 #include <type_defines.h>
@@ -67,10 +67,12 @@
 // SCREENS
 #include <create_screens.h>
 #include <injection/main_screen_injection_mode.h>
+#include <microfluidics/main_screen_microfluidics_mode.h>
 
 
 // MOTOR CONTROL
 #include <motor_control.h>
+
 
 
 
@@ -154,9 +156,14 @@ extern frr_t current_frr;
 extern double current_syringe_diameter_ch1;
 extern double current_syringe_diameter_ch2;
 
-extern volatile pump_channel_t pump_ch1;
-extern volatile pump_channel_t pump_ch2;
+// DDS CONTROLLER
+extern volatile dds_controller_t dds_controller;
 
+
+// CHANNEL STATE (USED IN USER INTERFACE)
+extern channel_state_t channel_state_ch1;
+extern channel_state_t channel_state_ch2;
+extern channel_state_t channel_state_uf;
 
 /* Debug private variables --------------------------------------------------*/
 
@@ -224,12 +231,6 @@ int main(void)
 	// TIMERS
 	tim1_init_wrapper();
 
-	{
-	    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-	    DWT->CYCCNT = 0;
-	    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
-	}
-
 
 	/* =========================================
 	 *    TOUCH
@@ -255,6 +256,23 @@ int main(void)
 			NULL,
 			&motor_control_task_attributes
 	);
+
+
+	/* =========================================
+	 *    Initial settings
+	 * ========================================= */
+
+	{
+	    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+	    DWT->CYCCNT = 0;
+	    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+	}
+
+
+	dds_controller.active_channels = CHANNEL__NO_CHANNEL;
+
+
+//	HAL_GPIO_WritePin(CH2_STEP_GPIO_Port, CH2_STEP_Pin, GPIO_PIN_SET);
 
 	/* =========================================
 	 *    Scheduler start
@@ -368,19 +386,22 @@ void lvgl_task_callback(void * argument)
 
 void motor_control_task_callback(void * argument)
 {
+	const double timer_frequency = 20000.0;
+
+
 	pump_mode_t current_operation_mode_;
 
 	motor_params_t ch1_params_;
 	motor_params_t ch2_params_;
 	motor_params_t uf_params_;
 
-	frr_t flow_rate_ratio_;
+	frr_t flow_rate_ratio_ = {
+		.ch1 = 1,
+		.ch2 = 1
+	};
 
-	const double timer_frequency = 20000.0;
-
-	double syringe_diameter_ch1_;
-	double syringe_diameter_ch2_;
-
+	double syringe_diameter_ch1_ = 14.5;
+	double syringe_diameter_ch2_ = 14.5;
 
 	motor_params_t last_ch1_params_ = {
 		.state        = CHANNEL_STATE__STOPPED,
@@ -413,7 +434,7 @@ void motor_control_task_callback(void * argument)
 	for(;;)
 	{
 		// Wait until lvgl task notify to wake up
-		uint32_t flag = osThreadFlagsWait(0x01, osFlagsWaitAny, osWaitForever);
+		uint32_t flag = osThreadFlagsWait(0x01|0x02|0x04|0x08, osFlagsWaitAny, osWaitForever);
 
 		// Get motors params
 		{
@@ -440,128 +461,565 @@ void motor_control_task_callback(void * argument)
 		}
 
 
-		/* =========================================
-		 *    INJECTION MODE
-		 * ========================================= */
 
-		if (current_operation_mode_ == PUMP_MODE__INJECTION)
+		if (flag & 0x01)
 		{
+
 			/* =========================================
-			 *    CHANNEL 1
+			 *    INJECTION MODE
 			 * ========================================= */
 
-			bool update_ch1 = !(motor_params_equal(&ch1_params_, &last_ch1_params_));
-
-			if (update_ch1)
+			// MODE: INJECTION
+			if (current_operation_mode_ == PUMP_MODE__INJECTION)
 			{
-				switch (ch1_params_.state)
-				{
+				/* =========================================
+				 *    CHANNEL 1
+				 * ========================================= */
 
-				// STOPPED
-				case CHANNEL_STATE__STOPPED:
+				bool update_ch1 = (!(motor_params_equal(&ch1_params_, &last_ch1_params_))) ||
+						           !(ch1_params_.flow_rate == 0 && ch1_params_.target_value == 0);
+
+				if (update_ch1)
 				{
-//					__disable_irq();
-				    pump_ch1.running = false;
-				    pump_ch1.dds.increment = 0;
-				    pump_ch1.dds.accumulator = 0;
-				    pump_ch1.steps_target = 0;
-				    pump_ch1.steps_done = 0;
-//				    __enable_irq();
-					HAL_GPIO_WritePin(CH1_STEP_GPIO_Port, CH1_STEP_Pin, GPIO_PIN_RESET);
-					break;
+					switch (ch1_params_.state)
+					{
+						// PAUSED
+						case CHANNEL_STATE__PAUSED:
+						{
+							HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_SET);     // DISABLE
+							dds_controller.ch1.dds.increment = 0;
+							dds_controller.ch1.dds.accumulator = 0;
+							dds_controller.ch1.steps_target = 0;
+							break;
+						}
+
+						// STOPPED
+						case CHANNEL_STATE__STOPPED:
+						{
+							HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_SET);     // DISABLE
+							dds_controller.ch1.dds.increment = 0;
+							dds_controller.ch1.dds.accumulator = 0;
+							dds_controller.ch1.steps_target = 0;
+							break;
+						}
+
+						// GO BACKWARD
+						case CHANNEL_STATE__GO_BACKWARD:
+						{
+							HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_RESET);   // ENABLE
+							HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_SET);   // SET DIRECTION
+							set_microstep_drv8825(CHANNEL__CH1, MICROSTEP__1);                 // SET MICROSTEP
+							dds_controller.ch1.dds.increment = 107374182;
+							dds_controller.ch1.dds.accumulator = 0;
+							dds_controller.ch1.steps_target = 0xFFFFFFFF;
+							break;
+						}
+
+
+						// GO FORWARD
+						case CHANNEL_STATE__GO_FORWARD:
+						{
+							HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_RESET);   // ENABLE
+							HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_RESET); // SET DIRECTION
+							set_microstep_drv8825(CHANNEL__CH1, MICROSTEP__1);                 // SET MICROSTEP
+							dds_controller.ch1.dds.increment = 107374182;
+							dds_controller.ch1.dds.accumulator = 0;
+							dds_controller.ch1.steps_target = 0xFFFFFFFF;
+							break;
+						}
+
+						// INFUSING
+						case CHANNEL_STATE__INFUSING:
+						{
+							HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_RESET);   // ENABLE
+							/* =========================================
+							 *    EVALUATE PARAMS
+							 * ========================================= */
+
+							// Convert flow rate to mL/sec
+							double flow_rate_ml_per_s =
+								convert_to_ml_per_sec(ch1_params_.flow_rate, ch1_params_.flow_unit);
+
+							// Get discrete volumetric gain at full mode
+							double discrete_volumetric_gain_full_mode =
+								get_volumetric_gain_full_mode(syringe_diameter_ch1_);
+
+							// Get microstep
+							microstep_t microstep =
+								select_microstep(flow_rate_ml_per_s, discrete_volumetric_gain_full_mode);
+
+							// Get discrete volumetric gain af microstep mode
+							double discrete_volumetric_gain_microstep_mode =
+								discrete_volumetric_gain_full_mode / microstep;
+
+							// Convert target to volume in ml
+							double target_volume_ml = convert_target_to_ml(
+								ch1_params_.target_type, ch1_params_.target_value, ch1_params_.target_unit, flow_rate_ml_per_s);
+
+							// Get steps target
+							uint32_t steps_target = (uint32_t)round(target_volume_ml / discrete_volumetric_gain_microstep_mode);
+
+							// Get pps
+							double pps = flow_rate_ml_per_s / discrete_volumetric_gain_microstep_mode;
+
+							// Get increment
+							uint32_t increment = (uint32_t)((pps * 4294967296.0) / timer_frequency);
+
+
+							dds_controller.ch1.dds.increment = increment;
+							dds_controller.ch1.steps_target = steps_target;
+							dds_controller.ch1.steps_done = 0;
+
+							// Apply microstep to hardware
+							set_microstep_drv8825(CHANNEL__CH1, microstep);
+
+							// Set direction
+							HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_RESET);
+
+							break;
+						}
+					} /* switch (ch1_params_.state) */
+
+					// UPDATE ACTIVE CHANNELS
+					switch (dds_controller.active_channels)
+					{
+						case CHANNEL__NO_CHANNEL:
+						{
+							dds_controller.active_channels = CHANNEL__CH1;
+							break;
+						}
+						case CHANNEL__CH2:
+						{
+							dds_controller.active_channels = CHANNEL__CH1_AND_CH2;
+							break;
+						}
+						case CHANNEL__MICROFLUIDICS:
+						{
+							dds_controller.active_channels = CHANNEL__CH1;
+							break;
+						}
+						default:
+							break;
+					} /* switch (dds_controller.active_channels) */
+
+
+					// Update last params
+					last_ch1_params_ = ch1_params_;
 				}
 
-				// GO BACKWARD
-				case CHANNEL_STATE__GO_BACKWARD:
+
+				/* =========================================
+				 *    CHANNEL 2
+				 * ========================================= */
+
+				bool update_ch2 = (!(motor_params_equal(&ch2_params_, &last_ch2_params_))) ||
+								   !(ch2_params_.flow_rate == 0.0 && ch2_params_.target_value == 0.0);
+
+				if (update_ch2)
 				{
-					set_microstep_drv8825(CHANNEL__CH1, MICROSTEP__1);
-					HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_SET);
+					switch (ch2_params_.state)
+					{
 
-				    // 2. Configura os parâmetros de DDS para 500 PPS
-				    pump_ch1.dds.increment = 107374182;
-				    pump_ch1.dds.accumulator = 0;
+						// PAUSED
+						case CHANNEL_STATE__PAUSED:
+						{
+							HAL_GPIO_WritePin(CH2_EN_GPIO_Port, CH2_EN_Pin, GPIO_PIN_SET);     // DISABLE
+							dds_controller.ch2.dds.increment = 0;
+							dds_controller.ch2.dds.accumulator = 0;
+							dds_controller.ch2.steps_target = 0;
+							break;
+						}
 
-				    // 3. Define um alvo "infinito" ou desabilita o check de target
-				    pump_ch1.steps_target = 0xFFFFFFFF;
-				    pump_ch1.running = true;
-					break;
+						// STOPPED
+						case CHANNEL_STATE__STOPPED:
+						{
+							HAL_GPIO_WritePin(CH2_EN_GPIO_Port, CH2_EN_Pin, GPIO_PIN_SET);     // DISABLE
+							dds_controller.ch2.dds.increment = 0;
+							dds_controller.ch2.dds.accumulator = 0;
+							dds_controller.ch2.steps_target = 0;
+							break;
+						}
+
+						// GO BACKWARD
+						case CHANNEL_STATE__GO_BACKWARD:
+						{
+							HAL_GPIO_WritePin(CH2_EN_GPIO_Port,  CH2_EN_Pin,  GPIO_PIN_RESET);   // ENABLE
+							HAL_GPIO_WritePin(CH2_DIR_GPIO_Port, CH2_DIR_Pin, GPIO_PIN_SET);     // SET DIRECTION
+							set_microstep_drv8825(CHANNEL__CH2, MICROSTEP__1);                   // SET MICROSTEP
+							dds_controller.ch2.dds.increment = 107374182;
+							dds_controller.ch2.dds.accumulator = 0;
+							dds_controller.ch2.steps_target = 0xFFFFFFFF;
+							break;
+						}
+
+
+						// GO FORWARD
+						case CHANNEL_STATE__GO_FORWARD:
+						{
+							HAL_GPIO_WritePin(CH2_EN_GPIO_Port,  CH2_EN_Pin,  GPIO_PIN_RESET);   // ENABLE
+							HAL_GPIO_WritePin(CH2_DIR_GPIO_Port, CH2_DIR_Pin, GPIO_PIN_RESET);   // SET DIRECTION
+							set_microstep_drv8825(CHANNEL__CH2, MICROSTEP__1);                   // SET MICROSTEP
+							dds_controller.ch2.dds.increment = 107374182;
+							dds_controller.ch2.dds.accumulator = 0;
+							dds_controller.ch2.steps_target = 0xFFFFFFFF;
+							break;
+						}
+
+						// INFUSING
+						case CHANNEL_STATE__INFUSING:
+						{
+							HAL_GPIO_WritePin(CH2_EN_GPIO_Port, CH2_EN_Pin, GPIO_PIN_RESET);     // ENABLE
+
+							/* =========================================
+							 *    EVALUATE PARAMS
+							 * ========================================= */
+
+							// Convert flow rate to mL/sec
+							double flow_rate_ml_per_s =
+								convert_to_ml_per_sec(ch2_params_.flow_rate, ch2_params_.flow_unit);
+
+							// Get discrete volumetric gain at full mode
+							double discrete_volumetric_gain_full_mode =
+								get_volumetric_gain_full_mode(syringe_diameter_ch2_);
+
+							// Get microstep
+							microstep_t microstep =
+								select_microstep(flow_rate_ml_per_s, discrete_volumetric_gain_full_mode);
+
+							// Get discrete volumetric gain af microstep mode
+							double discrete_volumetric_gain_microstep_mode =
+								discrete_volumetric_gain_full_mode / microstep;
+
+							// Convert target to volume in ml
+							double target_volume_ml = convert_target_to_ml(
+								ch2_params_.target_type, ch2_params_.target_value, ch2_params_.target_unit, flow_rate_ml_per_s);
+
+							// Get steps target
+							uint32_t steps_target = (uint32_t)round(target_volume_ml / discrete_volumetric_gain_microstep_mode);
+
+							// Get pps
+							double pps = flow_rate_ml_per_s / discrete_volumetric_gain_microstep_mode;
+
+							// Get increment
+							uint32_t increment = (uint32_t)((pps * 4294967296.0) / timer_frequency);
+
+
+							dds_controller.ch2.dds.increment = increment;
+							dds_controller.ch2.steps_target  = steps_target;
+							dds_controller.ch2.steps_done    = 0;
+
+							// Apply microstep to hardware
+							set_microstep_drv8825(CHANNEL__CH2, microstep);
+
+							// Set direction
+							HAL_GPIO_WritePin(CH2_DIR_GPIO_Port, CH2_DIR_Pin, GPIO_PIN_RESET);
+
+							break;
+						}
+					} /* switch (ch2_params_.state)*/
+
+
+					// UPDATE ACTIVE CHANNELS
+					switch (dds_controller.active_channels)
+					{
+						case CHANNEL__NO_CHANNEL:
+						{
+							dds_controller.active_channels = CHANNEL__CH2;
+							break;
+						}
+						case CHANNEL__CH1:
+						{
+							dds_controller.active_channels = CHANNEL__CH1_AND_CH2;
+							break;
+						}
+						case CHANNEL__MICROFLUIDICS:
+						{
+							dds_controller.active_channels = CHANNEL__CH2;
+							break;
+						}
+						default:
+							break;
+					} /* switch (dds_controller.active_channels)*/
+
+					// Update last params
+					last_ch2_params_ = ch2_params_;
 				}
+			}
 
 
-				// GO FORWARD
-				case CHANNEL_STATE__GO_FORWARD:
+
+			/* =========================================
+			 *    INJECTION MODE
+			 * ========================================= */
+
+			if (current_operation_mode_ == PUMP_MODE__MICROFLUIDICS)
+			{
+				switch (uf_params_.state)
 				{
-					set_microstep_drv8825(CHANNEL__CH1, MICROSTEP__1);
-					HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_RESET);
+					// PAUSED
+					case CHANNEL_STATE__PAUSED:
+					{
+						HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_SET);     // DISABLE
+						HAL_GPIO_WritePin(CH2_EN_GPIO_Port, CH2_EN_Pin, GPIO_PIN_SET);     // DISABLE
+						dds_controller.ch1.dds.increment = 0;
+						dds_controller.ch1.dds.accumulator = 0;
+						dds_controller.ch1.steps_target = 0;
+						dds_controller.ch2.dds.increment = 0;
+						dds_controller.ch2.dds.accumulator = 0;
+						dds_controller.ch2.steps_target = 0;
+						break;
+					}
 
-				    // 2. Configura os parâmetros de DDS para 500 PPS
-				    pump_ch1.dds.increment = 107374182;
-				    pump_ch1.dds.accumulator = 0;
+					// STOPPED
+					case CHANNEL_STATE__STOPPED:
+					{
+						HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_SET);     // DISABLE
+						HAL_GPIO_WritePin(CH2_EN_GPIO_Port, CH2_EN_Pin, GPIO_PIN_SET);
+						dds_controller.ch1.dds.increment = 0;
+						dds_controller.ch1.dds.accumulator = 0;
+						dds_controller.ch1.steps_target = 0;
+						dds_controller.ch2.dds.increment = 0;
+						dds_controller.ch2.dds.accumulator = 0;
+						dds_controller.ch2.steps_target = 0;
+						break;
+					}
 
-				    // 3. Define um alvo "infinito" ou desabilita o check de target
-				    pump_ch1.steps_target = 0xFFFFFFFF;
-				    pump_ch1.running = true;
-					break;
-				}
+					// GO BACKWARD
+					case CHANNEL_STATE__GO_BACKWARD:
+					{
+						// CHANNEL 1
+						HAL_GPIO_WritePin(CH1_EN_GPIO_Port,  CH1_EN_Pin,  GPIO_PIN_RESET);   // ENABLE
+						HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_SET);     // SET DIRECTION
+						set_microstep_drv8825(CHANNEL__CH1, MICROSTEP__1);                   // SET MICROSTEP
+						dds_controller.ch1.dds.increment = 107374182;
+						dds_controller.ch1.dds.accumulator = 0;
+						dds_controller.ch1.steps_target = 0xFFFFFFFF;
 
-				// INFUSING
-				case CHANNEL_STATE__INFUSING:
+						// CHANNEL 2
+						HAL_GPIO_WritePin(CH2_EN_GPIO_Port,  CH2_EN_Pin,  GPIO_PIN_RESET);   // ENABLE
+						HAL_GPIO_WritePin(CH2_DIR_GPIO_Port, CH2_DIR_Pin, GPIO_PIN_SET);     // SET DIRECTION
+						set_microstep_drv8825(CHANNEL__CH2, MICROSTEP__1);                   // SET MICROSTEP
+						dds_controller.ch2.dds.increment = 107374182;
+						dds_controller.ch2.dds.accumulator = 0;
+						dds_controller.ch2.steps_target = 0xFFFFFFFF;
+
+						break;
+					}
+
+
+					// GO FORWARD
+					case CHANNEL_STATE__GO_FORWARD:
+					{
+						// CHANNEL 1
+						HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_RESET);     // ENABLE
+						HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_RESET);   // SET DIRECTION
+						set_microstep_drv8825(CHANNEL__CH1, MICROSTEP__1);                   // SET MICROSTEP
+						dds_controller.ch1.dds.increment = 107374182;
+						dds_controller.ch1.dds.accumulator = 0;
+						dds_controller.ch1.steps_target = 0xFFFFFFFF;
+
+						// CHANNEL 2
+						HAL_GPIO_WritePin(CH2_EN_GPIO_Port,  CH2_EN_Pin,  GPIO_PIN_RESET);   // ENABLE
+						HAL_GPIO_WritePin(CH2_DIR_GPIO_Port, CH2_DIR_Pin, GPIO_PIN_RESET);   // SET DIRECTION
+						set_microstep_drv8825(CHANNEL__CH2, MICROSTEP__1);                   // SET MICROSTEP
+						dds_controller.ch2.dds.increment = 107374182;
+						dds_controller.ch2.dds.accumulator = 0;
+						dds_controller.ch2.steps_target = 0xFFFFFFFF;
+
+						break;
+					}
+
+					// INFUSING
+					case CHANNEL_STATE__INFUSING:
+					{
+						HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_RESET);   // ENABLE
+						HAL_GPIO_WritePin(CH2_EN_GPIO_Port, CH2_EN_Pin, GPIO_PIN_RESET);   // ENABLE
+
+						/* =========================================
+						 *    EVALUATE PARAMS
+						 * ========================================= */
+
+						// Convert flow rate to mL/sec
+						double flow_rate_ml_per_s =
+							convert_to_ml_per_sec(uf_params_.flow_rate, uf_params_.flow_unit);
+
+						// Convert target to volume in ml
+						double target_volume_ml = convert_target_to_ml(
+							uf_params_.target_type, uf_params_.target_value, uf_params_.target_unit, flow_rate_ml_per_s);
+
+						double alpha = (flow_rate_ratio_.ch1 / flow_rate_ratio_.ch2);
+
+						// Get discrete volumetric gain at full mode
+						double discrete_volumetric_gain_full_mode =
+							get_volumetric_gain_full_mode(syringe_diameter_ch1_);
+
+
+						microstep_t microstep;
+						double discrete_volumetric_gain_microstep_mode;
+						uint32_t steps_target;
+						double pps;
+						uint32_t increment;
+
+						/* =========================================
+						 *    CHANNEL 1
+						 * ========================================= */
+
+						// Get flow rate to channel 1 in ml/sec
+						double flow_rate_ch1_ml_per_s = flow_rate_ml_per_s * (alpha / (alpha + 1));
+
+						// Get target volume to channel 1 in ml
+						double target_volume_ch1_ml = target_volume_ml * (alpha / (alpha + 1));
+
+						// Get microstep
+						microstep =
+							select_microstep(flow_rate_ch1_ml_per_s, discrete_volumetric_gain_full_mode);
+
+						// Get discrete volumetric gain af microstep mode
+						discrete_volumetric_gain_microstep_mode =
+							discrete_volumetric_gain_full_mode / microstep;
+
+						// Get steps target
+						steps_target = (uint32_t)round(target_volume_ch1_ml / discrete_volumetric_gain_microstep_mode);
+
+						// Get pps
+						pps = flow_rate_ch1_ml_per_s / discrete_volumetric_gain_microstep_mode;
+
+						// Get increment
+						increment = (uint32_t)((pps * 4294967296.0) / timer_frequency);
+
+
+						dds_controller.ch1.dds.increment = increment;
+						dds_controller.ch1.steps_target = steps_target;
+						dds_controller.ch1.steps_done = 0;
+
+						// Apply microstep to hardware
+						set_microstep_drv8825(CHANNEL__CH1, microstep);
+
+						// Set direction
+						HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_RESET);
+
+
+						/* =========================================
+						 *    CHANNEL 2
+						 * ========================================= */
+
+						// Get flow rate to channel 2 in ml/sec
+						double flow_rate_ch2_ml_per_s = flow_rate_ml_per_s * (1 / (alpha + 1));
+
+						// Get target volume to channel 2 in ml
+						double target_volume_ch2_ml = target_volume_ml * (1 / (alpha + 1));
+
+						// Get microstep
+						microstep =
+							select_microstep(flow_rate_ch2_ml_per_s, discrete_volumetric_gain_full_mode);
+
+						// Get discrete volumetric gain af microstep mode
+						discrete_volumetric_gain_microstep_mode =
+							discrete_volumetric_gain_full_mode / microstep;
+
+						// Get steps target
+						steps_target = (uint32_t)round(target_volume_ch2_ml / discrete_volumetric_gain_microstep_mode);
+
+						// Get pps
+						pps = flow_rate_ch2_ml_per_s / discrete_volumetric_gain_microstep_mode;
+
+						// Get increment
+						increment = (uint32_t)((pps * 4294967296.0) / timer_frequency);
+
+
+						dds_controller.ch2.dds.increment = increment;
+						dds_controller.ch2.steps_target = steps_target;
+						dds_controller.ch2.steps_done = 0;
+
+						// Apply microstep to hardware
+						set_microstep_drv8825(CHANNEL__CH2, microstep);
+
+						// Set direction
+						HAL_GPIO_WritePin(CH2_DIR_GPIO_Port, CH2_DIR_Pin, GPIO_PIN_RESET);
+
+						break;
+					}
+				} /* switch (uf_params_.state) */
+
+				// UPDATE ACTIVE CHANNELS
+				switch (dds_controller.active_channels)
 				{
-					/* =========================================
-					 *    EVALUATE PARAMS
-					 * ========================================= */
-
-					// Convert flow rate to mL/sec
-					double flow_rate_ml_per_s =
-						convert_to_ml_per_sec(ch1_params_.flow_rate, ch1_params_.flow_unit);
-
-					// Get discrete volumetric gain at full mode
-					double discrete_volumetric_gain_full_mode =
-						get_volumetric_gain_full_mode(syringe_diameter_ch1_);
-
-					// Get microstep
-					microstep_t microstep =
-						select_microstep(flow_rate_ml_per_s, discrete_volumetric_gain_full_mode);
-
-					// Get discrete volumetric gain af microstep mode
-					double discrete_volumetric_gain_microstep_mode =
-						discrete_volumetric_gain_full_mode / microstep;
-
-					// Convert target to volume in ml
-					double target_volume_ml = convert_target_to_ml(
-						ch1_params_.target_type, ch1_params_.target_value, ch1_params_.target_unit, flow_rate_ml_per_s);
-
-					// Get steps target
-					uint32_t steps_target = (uint32_t)round(target_volume_ml / discrete_volumetric_gain_microstep_mode);
-
-					// Get pps
-					double pps = flow_rate_ml_per_s / discrete_volumetric_gain_microstep_mode;
-
-					// Get increment
-					uint32_t increment = (uint32_t)((pps * 4294967296.0) / timer_frequency);
-
-
-					pump_ch1.dds.increment = increment;
-
-					pump_ch1.steps_target = steps_target;
-					pump_ch1.steps_done = 0;
-
-					// Apply microstep to hardware
-					set_microstep_drv8825(CHANNEL__CH1, microstep);
-
-					// Set direction
-					HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_RESET);
-
-					// Run motor
-					pump_ch1.running = true;
-
-					break;
-				}
-
-				} /* switch */
+					case CHANNEL__NO_CHANNEL:
+					{
+						dds_controller.active_channels = CHANNEL__CH1_AND_CH2;
+						break;
+					}
+					case CHANNEL__CH2:
+					{
+						dds_controller.active_channels = CHANNEL__CH1_AND_CH2;
+						break;
+					}
+					case CHANNEL__CH1:
+					{
+						dds_controller.active_channels = CHANNEL__CH1_AND_CH2;
+						break;
+					}
+					case CHANNEL__MICROFLUIDICS:
+					{
+						dds_controller.active_channels = CHANNEL__CH1_AND_CH2;
+						break;
+					}
+					default:
+						break;
+				} /* switch (dds_controller.active_channels) */
 
 				// Update last params
-				last_ch1_params_ = ch1_params_;
+				last_uf_params_ = uf_params_;
+
+			} // endif PUMP_MODE__MICROFLUIDICS
+		}
+
+		// STOP CHANNEL 1
+		if (flag & 0x02)
+		{
+			HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_SET);   // DISABLE
+			dds_controller.ch1.dds.increment = 0;
+			dds_controller.ch1.dds.accumulator = 0;
+			dds_controller.ch1.steps_target = 0;
+
+			ch1_run_btn_set_stop__injection();
+		}
+
+
+		// STOP CHANNEL 2
+		if (flag & 0x04)
+		{
+			HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_SET);   // DISABLE
+			dds_controller.ch2.dds.increment = 0;
+			dds_controller.ch2.dds.accumulator = 0;
+			dds_controller.ch2.steps_target = 0;
+
+			ch2_run_btn_set_stop__injection();
+		}
+
+
+		// STOP BOTH CHANNEL 1 AND CHANNEL 2
+		if (flag & 0x08)
+		{
+			HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_SET);   // DISABLE
+			HAL_GPIO_WritePin(CH2_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_SET);   // DISABLE
+
+			dds_controller.ch1.dds.increment = 0;
+			dds_controller.ch1.dds.accumulator = 0;
+			dds_controller.ch1.steps_target = 0;
+
+			dds_controller.ch2.dds.increment = 0;
+			dds_controller.ch2.dds.accumulator = 0;
+			dds_controller.ch2.steps_target = 0;
+
+			if (current_operation_mode_ == PUMP_MODE__INJECTION)
+			{
+				ch1_run_btn_set_stop__injection();
+				ch2_run_btn_set_stop__injection();
+			}
+			else if (current_operation_mode_ == PUMP_MODE__MICROFLUIDICS)
+			{
+				run_btn_set_stop__microfluidics();
 			}
 		}
 	}

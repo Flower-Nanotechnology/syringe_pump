@@ -115,31 +115,147 @@ static void MX_GPIO_Init(void)
 	 *    MOTORS
 	 * ========================================= */
 
-	// Configure GPIO pin Output Level
-	HAL_GPIO_WritePin(CH1_M0_GPIO_Port, CH1_M0_Pin, GPIO_PIN_RESET);
-	HAL_GPIO_WritePin(GPIOB, CH2_DIR_Pin|CH1_DIR_Pin|CH1_M2_Pin|CH2_M2_Pin|CH1_STEP_Pin|CH2_STEP_Pin, GPIO_PIN_RESET);
-	HAL_GPIO_WritePin(GPIOG, CH1_M1_Pin|CH2_M0_Pin|CH2_M1_Pin, GPIO_PIN_RESET);
+	/* ENABLE -----------------------------------*/
 
-	// Configure GPIO pin : CH1_M0_Pin
-	GPIO_InitStruct.Pin = CH1_M0_Pin;
-	GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-	GPIO_InitStruct.Pull = GPIO_NOPULL;
-	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+	// Set to HIGH as default (disable)
+	HAL_GPIO_WritePin(CH1_EN_GPIO_Port, CH1_EN_Pin, GPIO_PIN_SET);
+	HAL_GPIO_WritePin(CH2_EN_GPIO_Port, CH2_EN_Pin, GPIO_PIN_SET);
+
+	// [CHANNEL 1]  Configure GPIO pin : CH1_EN_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH1_EN_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
+	HAL_GPIO_Init(CH1_EN_GPIO_Port, &GPIO_InitStruct);
+
+	// [CHANNEL 2]  Configure GPIO pin : CH2_EN_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH2_EN_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
+	HAL_GPIO_Init(CH2_EN_GPIO_Port, &GPIO_InitStruct);
+
+
+	/* MICROSTEP --------------------------------*/
+
+	// Set to LOW as default
+	HAL_GPIO_WritePin(CH1_M0_GPIO_Port, CH1_M0_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(CH1_M1_GPIO_Port, CH1_M1_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(CH1_M2_GPIO_Port, CH1_M2_Pin, GPIO_PIN_RESET);
+
+	// [CHANNEL 1 - M0]  Configure GPIO pin : CH1_M0_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH1_M0_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
 	HAL_GPIO_Init(CH1_M0_GPIO_Port, &GPIO_InitStruct);
 
-	// Configure GPIO pins : CH2_DIR_Pin, CH1_DIR_Pin, CH1_M2_Pin, CH2_M2_Pin
-	GPIO_InitStruct.Pin = CH2_DIR_Pin|CH1_DIR_Pin|CH1_M2_Pin|CH2_M2_Pin|CH1_STEP_Pin|CH2_STEP_Pin;
-	GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-	GPIO_InitStruct.Pull = GPIO_NOPULL;
-	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-	HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+	// [CHANNEL 1 - M1]  Configure GPIO pin : CH1_M1_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH1_M1_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
+	HAL_GPIO_Init(CH1_M1_GPIO_Port, &GPIO_InitStruct);
 
-	// Configure GPIO pins : CH1_M1_Pin CH2_M0_Pin CH2_M1_Pin
-	GPIO_InitStruct.Pin = CH1_M1_Pin|CH2_M0_Pin|CH2_M1_Pin;
-	GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-	GPIO_InitStruct.Pull = GPIO_NOPULL;
-	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-	HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
+	// [CHANNEL 1 - M2]  Configure GPIO pin : CH1_M2_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH1_M2_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
+	HAL_GPIO_Init(CH1_M2_GPIO_Port, &GPIO_InitStruct);
+
+
+	// Set to LOW as default
+	HAL_GPIO_WritePin(CH2_M0_GPIO_Port, CH2_M0_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(CH2_M1_GPIO_Port, CH2_M1_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(CH2_M2_GPIO_Port, CH2_M2_Pin, GPIO_PIN_RESET);
+
+	// [CHANNEL 2 - M0]  Configure GPIO pin : CH2_M0_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH2_M0_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
+	HAL_GPIO_Init(CH2_M0_GPIO_Port, &GPIO_InitStruct);
+
+	// [CHANNEL 2 - M1]  Configure GPIO pin : CH2_M1_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH2_M1_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
+	HAL_GPIO_Init(CH2_M1_GPIO_Port, &GPIO_InitStruct);
+
+	// [CHANNEL 2 - M2]  Configure GPIO pin : CH2_M2_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH2_M2_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
+	HAL_GPIO_Init(CH2_M2_GPIO_Port, &GPIO_InitStruct);
+
+
+	/* STEP -------------------------------------*/
+
+	// Set to LOW as default
+	HAL_GPIO_WritePin(CH1_STEP_GPIO_Port, CH1_STEP_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(CH2_STEP_GPIO_Port, CH2_STEP_Pin, GPIO_PIN_RESET);
+
+	// [CHANNEL 1]  Configure GPIO pin : CH1_STEP_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH1_STEP_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
+	HAL_GPIO_Init(CH1_STEP_GPIO_Port, &GPIO_InitStruct);
+
+	// [CHANNEL 2]  Configure GPIO pin : CH2_STEP_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH2_STEP_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
+	HAL_GPIO_Init(CH2_STEP_GPIO_Port, &GPIO_InitStruct);
+
+
+	/* DIRECTION --------------------------------*/
+
+	// Set to LOW as default
+	HAL_GPIO_WritePin(CH1_DIR_GPIO_Port, CH1_DIR_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(CH2_DIR_GPIO_Port, CH2_DIR_Pin, GPIO_PIN_RESET);
+
+	// [CHANNEL 1]  Configure GPIO pin : CH1_DIR_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH1_DIR_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
+	HAL_GPIO_Init(CH1_DIR_GPIO_Port, &GPIO_InitStruct);
+
+	// [CHANNEL 2]  Configure GPIO pin : CH2_DIR_Pin
+	GPIO_InitStruct = (GPIO_InitTypeDef){
+		.Pin = CH2_DIR_Pin,
+		.Mode = GPIO_MODE_OUTPUT_PP,
+		.Pull = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,
+	};
+	HAL_GPIO_Init(CH2_DIR_GPIO_Port, &GPIO_InitStruct);
 }
 
 

@@ -23,20 +23,6 @@ extern "C" {
 #include <stm32h7xx_hal.h>
 #include <type_defines.h>
 
-
-/* Public functions ----------------------------------------------------------*/
-
-void constant_move(channel_t channel, channel_state_t state);
-void set_microstep_drv8825(channel_t channel, microstep_t step);
-int set_microstep(channel_t channel, double pps_full);
-void motor_apply_pps(TIM_HandleTypeDef * htim, uint16_t channel, double pps_micro);
-
-
-
-void Pump_Manual_Move(bool forward);
-void Pump_Stop(void) ;
-
-
 /* Public structs ------------------------------------------------------------*/
 
 typedef struct {
@@ -63,24 +49,40 @@ typedef struct
 typedef struct
 {
     dds_motor_t dds;
-
-//    double target_volume_ml;
-//    double pumped_volume_ml;
-//
-//    double volumetric_gain_ml_per_step;
-
     uint32_t steps_target;
     uint32_t steps_done;
-
     bool running;
-
 } pump_channel_t;
+
+
+typedef struct {
+	channel_t active_channels;
+	pump_channel_t ch1;
+	pump_channel_t ch2;
+} dds_controller_t;
+
+
+typedef struct {
+	double fr1;
+	double fr2;
+} frx_t;
+
+
+
+/* Public functions ----------------------------------------------------------*/
+
+void constant_move(channel_t channel, channel_state_t state);
+void set_microstep_drv8825(channel_t channel, microstep_t step);
+int set_microstep(channel_t channel, double pps_full);
+void motor_apply_pps(TIM_HandleTypeDef * htim, uint16_t channel, double pps_micro);
+
 
 
 /* Public variables ----------------------------------------------------------*/
 
-extern volatile pump_channel_t pump_ch1;
-extern volatile pump_channel_t pump_ch2;
+extern osThreadId_t motor_control_task_handle;
+extern volatile dds_controller_t dds_controller;
+
 
 
 /* Private inline functions --------------------------------------------------*/
@@ -93,24 +95,39 @@ static inline void delay_us_dwt(uint32_t us)
     while ((DWT->CYCCNT - startTick) < delayTicks);
 }
 
-static inline void step_motor(channel_t channel)
+static inline void step_motor(channel_t channels_to_run)
 {
-	switch (channel)
+	switch (channels_to_run)
 	{
+		case CHANNEL__NO_CHANNEL:
+		{
+			return;
+			break;
+		}
+
 		case CHANNEL__CH1:
 		{
-//			HAL_GPIO_WritePin(CH2_STEP_GPIO_Port, CH2_STEP_Pin, GPIO_PIN_SET);
-			CH1_STEP_GPIO_Port->BSRR = (uint32_t)CH1_STEP_Pin;
+			CH1_STEP_GPIO_Port->BSRR = (uint32_t)CH1_STEP_Pin; // SET
 			delay_us_dwt(2);
-			CH1_STEP_GPIO_Port->BSRR = (uint32_t)CH1_STEP_Pin << 16;
+			CH1_STEP_GPIO_Port->BSRR = (uint32_t)CH1_STEP_Pin << 16; // RESET
 			break;
 		}
 
 		case CHANNEL__CH2:
 		{
-			CH2_STEP_GPIO_Port->BSRR = (uint32_t)CH2_STEP_Pin;
+			CH2_STEP_GPIO_Port->BSRR = (uint32_t)CH2_STEP_Pin; // SET
 			delay_us_dwt(2);
-			CH2_STEP_GPIO_Port->BSRR = (uint32_t)CH2_STEP_Pin << 16;
+			CH2_STEP_GPIO_Port->BSRR = (uint32_t)CH2_STEP_Pin << 16; // RESET
+			break;
+		}
+
+		case CHANNEL__CH1_AND_CH2:
+		{
+			CH1_STEP_GPIO_Port->BSRR = (uint32_t)CH1_STEP_Pin;  // SET
+			CH2_STEP_GPIO_Port->BSRR = (uint32_t)CH2_STEP_Pin;  // SET
+			delay_us_dwt(2);
+			CH1_STEP_GPIO_Port->BSRR = (uint32_t)CH1_STEP_Pin << 16; // RESET
+			CH2_STEP_GPIO_Port->BSRR = (uint32_t)CH2_STEP_Pin << 16; // RESET
 			break;
 		}
 
@@ -121,32 +138,144 @@ static inline void step_motor(channel_t channel)
 
 
 
-static inline void dds_update(volatile pump_channel_t *pump_channel, channel_t channel)
+static inline void dds_update()
 {
-    if(!pump_channel->running)
-    {
-        pump_channel->dds.accumulator = 0;
-        return;
-    }
+	bool stop_ch1 = false;
+	bool stop_ch2 = false;
+	bool run_ch1 = false;
+	bool run_ch2 = false;
 
+	channel_t * channels_to_run = &dds_controller.active_channels;
 
-    uint32_t old = pump_channel->dds.accumulator;
+	switch (*channels_to_run)
+	{
+		// NO CHANNEL MUST RUN
+		case CHANNEL__NO_CHANNEL:
+		{
+			return;
+			break;
+		}
 
-    pump_channel->dds.accumulator += pump_channel->dds.increment;
+		// ONLY CHANNEL 1 MUST RUN
+		case CHANNEL__CH1:
+		{
+			uint32_t old_ch1 = dds_controller.ch1.dds.accumulator;
+			dds_controller.ch1.dds.accumulator += dds_controller.ch1.dds.increment;
 
-    if(pump_channel->dds.accumulator < old)   // overflow
-    {
-		HAL_GPIO_WritePin(CH2_STEP_GPIO_Port, CH2_STEP_Pin, GPIO_PIN_SET);
-        step_motor(channel);
+			run_ch1 = dds_controller.ch1.dds.accumulator < old_ch1;
 
-        pump_channel->steps_done++;
+			if (run_ch1)   // overflow
+			{
+				step_motor(CHANNEL__CH1);            // Run
+				dds_controller.ch1.steps_done++;     // Update steps done
 
-        if(pump_channel->steps_done >= pump_channel->steps_target)
-        {
-            pump_channel->dds.accumulator = 0;
-            pump_channel->running = false;
-        }
-    }
+				stop_ch1 = dds_controller.ch1.steps_done >= dds_controller.ch1.steps_target;
+
+				if (stop_ch1)
+					*channels_to_run = CHANNEL__NO_CHANNEL;
+			}
+
+			break;
+		}
+
+		// ONLY CHANNEL 2 MUST RUN
+		case CHANNEL__CH2:
+		{
+			uint32_t old_ch2 = dds_controller.ch2.dds.accumulator;
+			dds_controller.ch2.dds.accumulator += dds_controller.ch2.dds.increment;
+
+			run_ch2 = dds_controller.ch2.dds.accumulator < old_ch2;
+
+			if(run_ch2)   // overflow
+			{
+				step_motor(CHANNEL__CH2);            // Run
+				dds_controller.ch2.steps_done++;     // Update steps done
+
+				stop_ch2 = dds_controller.ch2.steps_done >= dds_controller.ch2.steps_target;
+
+				if (stop_ch2)
+					*channels_to_run = CHANNEL__NO_CHANNEL;
+			}
+
+			break;
+		}
+
+		// BOTH CHANNEL 1 AND CHANNEL 2 MUST RUN
+		case CHANNEL__CH1_AND_CH2:
+		{
+			uint32_t old_ch1 = dds_controller.ch1.dds.accumulator;
+			dds_controller.ch1.dds.accumulator += dds_controller.ch1.dds.increment;
+
+			uint32_t old_ch2 = dds_controller.ch2.dds.accumulator;
+			dds_controller.ch2.dds.accumulator += dds_controller.ch2.dds.increment;
+
+			run_ch1 = dds_controller.ch1.dds.accumulator < old_ch1;
+			run_ch2 = dds_controller.ch2.dds.accumulator < old_ch2;
+
+			if (run_ch1 && run_ch2)   // overflow
+			{
+				step_motor(CHANNEL__CH1_AND_CH2);    // Run
+				dds_controller.ch1.steps_done++;     // Update steps done
+				dds_controller.ch2.steps_done++;     // Update steps done
+
+				stop_ch1 = dds_controller.ch1.steps_done >= dds_controller.ch1.steps_target;
+				stop_ch2 = dds_controller.ch2.steps_done >= dds_controller.ch2.steps_target;
+			}
+			else if (run_ch1)
+			{
+				step_motor(CHANNEL__CH1);            // Run
+				dds_controller.ch1.steps_done++;     // Update steps done
+
+				stop_ch1 = dds_controller.ch1.steps_done >= dds_controller.ch1.steps_target;
+			}
+			else if (run_ch2)
+			{
+				step_motor(CHANNEL__CH2);            // Run
+				dds_controller.ch2.steps_done++;     // Update steps done
+
+				stop_ch2 = dds_controller.ch2.steps_done >= dds_controller.ch2.steps_target;
+			}
+
+			if (stop_ch1 && stop_ch2)
+				*channels_to_run = CHANNEL__NO_CHANNEL;
+			else if (stop_ch1)
+				*channels_to_run = CHANNEL__CH2;
+			else if (stop_ch2)
+				*channels_to_run = CHANNEL__CH1;
+
+			break;
+		}
+
+		default:
+			break;
+
+	}
+
+	// SEND STOP COMMAND
+	if (stop_ch1 && stop_ch2)
+	{
+		dds_controller.ch1.dds.accumulator = 0;
+		dds_controller.ch1.steps_done      = 0;
+
+		dds_controller.ch2.dds.accumulator = 0;
+		dds_controller.ch2.steps_done      = 0;
+
+		osThreadFlagsSet(motor_control_task_handle, 0x08);
+	}
+	else if (stop_ch1)
+	{
+		dds_controller.ch1.dds.accumulator = 0;
+		dds_controller.ch1.steps_done      = 0;
+
+		osThreadFlagsSet(motor_control_task_handle, 0x02);
+	}
+	else if (stop_ch2)
+	{
+		dds_controller.ch2.dds.accumulator = 0;
+		dds_controller.ch2.steps_done      = 0;
+
+		osThreadFlagsSet(motor_control_task_handle, 0x04);
+	}
 }
 
 

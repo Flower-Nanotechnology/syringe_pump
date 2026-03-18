@@ -22,6 +22,7 @@ extern "C" {
 typedef enum {
 	CHANNEL__CH1,
 	CHANNEL__CH2,
+	CHANNEL__CH1_AND_CH2,
 	CHANNEL__NO_CHANNEL,
 	CHANNEL__MICROFLUIDICS
 } channel_t;
@@ -32,6 +33,7 @@ typedef enum {
 typedef enum {
 	CHANNEL_STATE__INFUSING,
 	CHANNEL_STATE__STOPPED,
+	CHANNEL_STATE__PAUSED,
 	CHANNEL_STATE__GO_BACKWARD,
 	CHANNEL_STATE__GO_FORWARD
 } channel_state_t;

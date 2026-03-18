@@ -349,17 +349,24 @@ static void keyboard_event_handler(lv_event_t * e)
 				if (!isdigit((unsigned char)txt[0]))
 					return;
 
-				// Avoid overflow
-				if (len < sizeof(keyboard_result) - 1)
+				if (strcmp(keyboard_result, "0") == 0 || strcmp(keyboard_result, "0.0") == 0)
 				{
-					if (strcmp(keyboard_result, "0") == 0)
+					strcpy(keyboard_result, txt);
+				}
+				else
+				{
+					// Avoid overflow
+					if (len < sizeof(keyboard_result) - 1)
 					{
-					    keyboard_result[0] = txt[0];
-					    keyboard_result[1] = '\0';
-					}
-					else
-					{
-					    strncat(keyboard_result, txt, 1);
+						if (strcmp(keyboard_result, "0") == 0)
+						{
+							keyboard_result[0] = txt[0];
+							keyboard_result[1] = '\0';
+						}
+						else
+						{
+							strncat(keyboard_result, txt, 1);
+						}
 					}
 				}
 			}
