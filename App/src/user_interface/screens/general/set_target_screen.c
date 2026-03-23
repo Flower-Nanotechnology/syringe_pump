@@ -90,9 +90,9 @@ static lv_obj_t * target_unit_dropdown;
 static char vol_unit_dp_options[] =  "uL\n"
 									 "mL";
 
-static char time_unit_dp_options[] = "hour\n"
+static char time_unit_dp_options[] = "sec\n"
 								     "min\n"
-								     "sec";
+								     "hour";
 
 static char * current_target_unit_dp_options = vol_unit_dp_options;
 
@@ -640,9 +640,9 @@ static void target_unit_dropdown_event_handler(lv_event_t * e)
 		case TARGET__TIME:
 			switch (sel)
 			{
-			case 0: selected_target_unit = UNIT__HOUR; break; // hour
+			case 0: selected_target_unit = UNIT__SEC;  break; // sec
 			case 1: selected_target_unit = UNIT__MIN;  break; // min
-			case 2: selected_target_unit = UNIT__SEC;  break; // sec
+			case 2: selected_target_unit = UNIT__HOUR; break; // hour
 			default: break;
 			}
 			break;
@@ -670,26 +670,67 @@ static void update_ui_unit_label(void)
 	// Update unit view box
 	switch (selected_target_type)
 	{
-	// Selected target type = VOLUME
-	case TARGET__VOLUME:
-		switch (selected_target_unit)
+		// Selected target type = VOLUME
+		case TARGET__VOLUME:
 		{
-			case UNIT__UL: lv_label_set_text(unit_label, "uL"); break;
-			case UNIT__ML: lv_label_set_text(unit_label, "mL");  break;
-			default: break;
-		}
-		break;
+			lv_dropdown_set_selected(target_type_dropdown, 0);
 
-	// Selected target type = TIME
-	case TARGET__TIME:
-		switch (selected_target_unit)
-		{
-			case UNIT__HOUR: lv_label_set_text(unit_label, "hour"); break;
-			case UNIT__MIN:  lv_label_set_text(unit_label, "min");  break;
-			case UNIT__SEC:  lv_label_set_text(unit_label, "sec");  break;
-			default: break;
+			switch (selected_target_unit)
+			{
+				case UNIT__UL:
+				{
+					lv_dropdown_set_selected(target_unit_dropdown, 0);
+					lv_label_set_text(unit_label, "uL");
+					break;
+				}
+				case UNIT__ML:
+				{
+					lv_dropdown_set_selected(target_unit_dropdown, 1);
+					lv_label_set_text(unit_label, "mL");
+					break;
+
+				}
+				default: break;
+			}
+			break;
 		}
-		break;
+
+		// Selected target type = TIME
+		case TARGET__TIME:
+		{
+			lv_dropdown_set_selected(target_type_dropdown, 1);
+
+			switch (selected_target_unit)
+			{
+				case UNIT__SEC:
+				{
+					lv_dropdown_set_selected(target_unit_dropdown, 0);
+					lv_label_set_text(unit_label, "sec");
+					break;
+				}
+
+				case UNIT__MIN:
+				{
+					lv_dropdown_set_selected(target_unit_dropdown, 1);
+					lv_label_set_text(unit_label, "min");
+					break;
+				}
+
+				case UNIT__HOUR:
+				{
+					lv_dropdown_set_selected(target_unit_dropdown, 2);
+					lv_label_set_text(unit_label, "hour");
+					break;
+				}
+
+				default:
+					break;
+			}
+			break;
+		}
+
+		default:
+			break;
 	}
 }
 
