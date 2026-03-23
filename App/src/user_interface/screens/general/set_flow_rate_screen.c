@@ -180,7 +180,7 @@ void set_flow_rate_screen_load(int selected_channel_option)
 
 		// Set back button context
 		back_btn_cb_ctx.back_btn_cb_ptr = select_channel_screen_load;
-		back_btn_cb_ctx.param = SETTING_OPTION__SET_TARGET;
+		back_btn_cb_ctx.param = SETTING_OPTION__SET_FLOW_RATE;
 
 		break;
 
@@ -201,7 +201,7 @@ void set_flow_rate_screen_load(int selected_channel_option)
 
 		// Set back button context
 		back_btn_cb_ctx.back_btn_cb_ptr = select_channel_screen_load;
-		back_btn_cb_ctx.param = SETTING_OPTION__SET_TARGET;
+		back_btn_cb_ctx.param = SETTING_OPTION__SET_FLOW_RATE;
 
 		break;
 
@@ -222,7 +222,7 @@ void set_flow_rate_screen_load(int selected_channel_option)
 
 		// Set back button context
 		back_btn_cb_ctx.back_btn_cb_ptr = set_flow_rate_params_screen_load;
-		back_btn_cb_ctx.param = SETTING_OPTION__SET_TARGET;
+		back_btn_cb_ctx.param = SETTING_OPTION__SET_FLOW_RATE;
 
 		break;
 

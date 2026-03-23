@@ -28,6 +28,7 @@ extern "C" {
 void main_screen_create__microfluidics_mode__(void);
 void main_screen_load__microfluidics_mode__(int selected_setting_option);
 
+void run_btn_set_stop__microfluidics(void);
 
 #ifdef __cplusplus
 }

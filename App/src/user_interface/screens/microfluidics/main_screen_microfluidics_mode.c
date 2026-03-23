@@ -41,6 +41,9 @@
 // System
 #include <type_defines.h>
 
+// Auxiliary functions
+#include <auxiliary_functions.h>
+
 
 
 /* Private variables ---------------------------------------------------------*/
@@ -51,6 +54,7 @@
 
 /* RTOS -------------------------------------*/
 extern osMutexId_t channels_info_mutex_handle;
+extern osMutexId_t lvgl_mutex_handle;
 extern osThreadId_t motor_control_task_handle;
 
 
@@ -209,6 +213,10 @@ static void mode_dropdown_event_handler(lv_event_t * e);
 
 /* PUBLIC UI SETTERS -----------------------*/
 void run_btn_set_stop__microfluidics(void);
+
+
+/* MATH ------------------------------------*/
+static void get_flow_rates_ml_per_sec(double * response);
 
 
 
@@ -937,8 +945,13 @@ void run_btn_set_stop__microfluidics(void)
 	{
 		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
 		channel_state_uf = CHANNEL_STATE__STOPPED;
-		lv_label_set_text(run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
 		osMutexRelease(channels_info_mutex_handle);
+	}
+
+	{
+		osMutexAcquire(lvgl_mutex_handle, osWaitForever);
+		lv_label_set_text(run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
+		osMutexRelease(lvgl_mutex_handle);
 	}
 }
 
@@ -956,7 +969,60 @@ static void update_ui_flow_value_labels(void)
 	if (ch1_flow_rate_value_label == NULL || ch2_flow_rate_value_label == NULL)
 		return;
 
+	double flow_rates[2] = {0.0, 0.0};
 	char str[10];
+
+	get_flow_rates_ml_per_sec(flow_rates);
+	current_flow_rate_ch1 = flow_rates[0];
+	current_flow_rate_ch2 = flow_rates[1];
+
+	switch (current_tfr_unit)
+	{
+		case UNIT__ML_PER_SEC:
+		{
+			// Nothing do to
+			break;
+		}
+
+		case UNIT__ML_PER_MIN:
+		{
+			current_flow_rate_ch1 = current_flow_rate_ch1 * 60.0;
+			current_flow_rate_ch2 = current_flow_rate_ch2 * 60.0;
+			break;
+		}
+
+		case UNIT__ML_PER_HOUR:
+		{
+			current_flow_rate_ch1 = current_flow_rate_ch1 * 3600.0;
+			current_flow_rate_ch2 = current_flow_rate_ch2 * 3600.0;
+			break;
+		}
+
+		case UNIT__UL_PER_SEC:
+		{
+			current_flow_rate_ch1 = current_flow_rate_ch1 * 1000.0;
+			current_flow_rate_ch2 = current_flow_rate_ch2 * 1000.0;
+			break;
+		}
+
+		case UNIT__UL_PER_MIN:
+		{
+			current_flow_rate_ch1 = current_flow_rate_ch1 * 1000.0 * 60.0;
+			current_flow_rate_ch2 = current_flow_rate_ch2 * 1000.0 * 60.0;
+			break;
+		}
+
+		case UNIT__UL_PER_HOUR:
+		{
+			current_flow_rate_ch1 = current_flow_rate_ch1 * 1000.0 * 3600.0;
+			current_flow_rate_ch2 = current_flow_rate_ch2 * 1000.0 * 3600.0;
+			break;
+		}
+
+		default:
+			break;
+	}
+
 
 	// CHANNEL 1
 	if (current_flow_rate_ch1 == 0.0)
@@ -1114,5 +1180,34 @@ static void update_ui_frr_unit_label(void)
 
 
 
+/* =========================================
+ *    FLOW RATE MATH
+ * ========================================= */
 
+/* EVALUATE FLOW RATES FROM TOTAL FLOW RATE ----------------------------------*/
 
+static void get_flow_rates_ml_per_sec(double * response)
+{
+	// Convert flow rate to mL/sec
+	double flow_rate_ml_per_s =
+		convert_to_ml_per_sec(current_tfr, current_tfr_unit);
+
+	// Get current FRR
+	frr_t flow_rate_ratio_;
+	{
+		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
+		flow_rate_ratio_ = current_frr;
+		osMutexRelease(channels_info_mutex_handle);
+	}
+
+	// Get alpha
+	double alpha = ((double)flow_rate_ratio_.ch1 / (double)flow_rate_ratio_.ch2);
+
+	// Get flow rate to channel 1 in ml/sec
+	double flow_rate_ch1_ml_per_s = flow_rate_ml_per_s * (alpha / (alpha + 1));
+	response[0] = flow_rate_ch1_ml_per_s;
+
+	// Get flow rate to channel 2 in ml/sec
+	double flow_rate_ch2_ml_per_s = flow_rate_ml_per_s * (1 / (alpha + 1));
+	response[1] = flow_rate_ch2_ml_per_s;
+}

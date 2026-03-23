@@ -145,7 +145,7 @@ static inline void dds_update()
 	bool run_ch1 = false;
 	bool run_ch2 = false;
 
-	channel_t * channels_to_run = &dds_controller.active_channels;
+	volatile channel_t * channels_to_run = &dds_controller.active_channels;
 
 	switch (*channels_to_run)
 	{

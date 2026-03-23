@@ -115,24 +115,6 @@ void set_microstep_drv8825(channel_t channel, microstep_t step)
 
 
 
-/* =========================================
- *    SET MICROSTEP IN DRV8825
- * ========================================= */
-
-
-static frx_t get_fr2_from_tfr(double tfr, frr_t frr)
-{
-	double alpha = (frr.ch1 / frr.ch2);
-	double fr2 = (1 / (alpha + 1)) * tfr;
-	double fr1 = (alpha / (alpha + 1)) * tfr;
-	frx_t frx = {
-		.fr1 = fr1,
-		.fr2 = fr2,
-	};
-	return frx;
-}
-
-
 
 /* =========================================
  *    INTERRUPTION CALLBACK

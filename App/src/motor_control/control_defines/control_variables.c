@@ -49,8 +49,8 @@ unit_t current_flow_unit_ch1 = UNIT__ML_PER_MIN;          // FLOW UNIT = mL/min
 double current_flow_rate_ch2 = 0.0;                       // FLOW RATE = 0.0
 unit_t current_flow_unit_ch2 = UNIT__ML_PER_MIN;          // FLOW UNIT = mL/min
 
-double current_tfr = 0.0;                                // TOTAL FLOW RATE = 0.0
-unit_t current_tfr_unit = UNIT__ML_PER_MIN;              // TFR UNIT = mL/min
+double current_tfr = 0.0;                                 // TOTAL FLOW RATE = 0.0
+unit_t current_tfr_unit = UNIT__ML_PER_MIN;               // TFR UNIT = mL/min
 
 
 /* SYRINGE DIAMETER ----------------------------------------------------------*/
@@ -61,7 +61,7 @@ double current_syringe_diameter_ch2 = 14.5;               // SYRING DIAMETER = 1
 
 /* MICROFLUIDICS MODE --------------------------------------------------------*/
 
-frr_t current_frr = {                                    // FLOW RATE RATIO = 1:1
+frr_t current_frr = {                                     // FLOW RATE RATIO = 1:1
 	.ch1 = 1,
 	.ch2 = 1
 };
@@ -95,6 +95,10 @@ motor_params_t uf_params = {
 	.flow_rate    = 0.0,
 	.flow_unit    = UNIT__ML_PER_MIN
 };
+
+
+int run_ch1 = 0;
+int run_ch2 = 0;
 
 
 

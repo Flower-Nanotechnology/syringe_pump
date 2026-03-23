@@ -29,6 +29,9 @@ extern "C" {
 void main_screen_create__injection_mode__(void);
 void main_screen_load__injection_mode__(int selected_setting_option);
 
+void ch1_run_btn_set_stop__injection(void);
+void ch2_run_btn_set_stop__injection(void);
+
 
 #ifdef __cplusplus
 }

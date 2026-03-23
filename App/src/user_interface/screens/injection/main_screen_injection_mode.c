@@ -51,6 +51,7 @@
 
 /* RTOS -------------------------------------*/
 extern osMutexId_t channels_info_mutex_handle;
+extern osMutexId_t lvgl_mutex_handle;
 extern osThreadId_t motor_control_task_handle;
 
 
@@ -107,6 +108,11 @@ extern frr_t  current_frr;
 /* SYRING DIAMETER --------------------------*/
 extern double current_syringe_diameter_ch1;
 extern double current_syringe_diameter_ch2;
+
+
+/* FLAG: RUN AGAIN --------------------------*/
+extern int run_ch1;
+extern int run_ch2;
 
 
 /* SCREEN ------------------------------------*/
@@ -866,6 +872,7 @@ static void ch1_run_btn_event_cb(lv_event_t * e)
 		}
 
 		ch1_params.state = channel_state_ch1;
+		run_ch1 = 1;
 		osMutexRelease(channels_info_mutex_handle);
 	}
 
@@ -886,6 +893,7 @@ static void ch1_back_btn_event_cb(lv_event_t * e)
 		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
 		channel_state_ch1 = CHANNEL_STATE__GO_BACKWARD;        // Update channel state
 		ch1_params.state = channel_state_ch1;
+		run_ch1 = 1;
 		osMutexRelease(channels_info_mutex_handle);
 	}
 
@@ -906,6 +914,7 @@ static void ch1_forward_btn_event_cb(lv_event_t * e)
 		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
 		channel_state_ch1 = CHANNEL_STATE__GO_FORWARD;         // Update channel state
 		ch1_params.state = channel_state_ch1;
+		run_ch1 = 1;
 		osMutexRelease(channels_info_mutex_handle);
 	}
 
@@ -963,6 +972,7 @@ static void ch2_run_btn_event_cb(lv_event_t * e)
 		}
 
 		ch2_params.state = channel_state_ch2;
+		run_ch2 = 1;
 		osMutexRelease(channels_info_mutex_handle);
 	}
 
@@ -983,6 +993,7 @@ static void ch2_back_btn_event_cb(lv_event_t * e)
 		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
 		channel_state_ch2 = CHANNEL_STATE__GO_BACKWARD;        // Update channel state
 		ch2_params.state = channel_state_ch2;
+		run_ch2 = 1;
 		osMutexRelease(channels_info_mutex_handle);
 	}
 
@@ -1003,6 +1014,7 @@ static void ch2_forward_btn_event_cb(lv_event_t * e)
 		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
 		channel_state_ch2 = CHANNEL_STATE__GO_FORWARD;         // Update channel state
 		ch2_params.state = channel_state_ch2;
+		run_ch2 = 1;
 		osMutexRelease(channels_info_mutex_handle);
 	}
 
@@ -1144,8 +1156,13 @@ void ch1_run_btn_set_stop__injection(void)
 	{
 		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
 		channel_state_ch1 = CHANNEL_STATE__STOPPED;
-		lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
 		osMutexRelease(channels_info_mutex_handle);
+	}
+
+	{
+		osMutexAcquire(lvgl_mutex_handle, osWaitForever);
+		lv_label_set_text(ch1_run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
+		osMutexRelease(lvgl_mutex_handle);
 	}
 }
 
@@ -1161,8 +1178,13 @@ void ch2_run_btn_set_stop__injection(void)
 	{
 		osMutexAcquire(channels_info_mutex_handle, osWaitForever);
 		channel_state_ch2 = CHANNEL_STATE__STOPPED;
-		lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
 		osMutexRelease(channels_info_mutex_handle);
+	}
+
+	{
+		osMutexAcquire(lvgl_mutex_handle, osWaitForever);
+		lv_label_set_text(ch2_run_btn_icon, LV_SYMBOL_PLAY);       // Update button icon
+		osMutexRelease(lvgl_mutex_handle);
 	}
 }
 
