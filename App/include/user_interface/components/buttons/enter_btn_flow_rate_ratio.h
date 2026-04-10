@@ -37,8 +37,8 @@ typedef struct {
 
 
 /* Exported functions prototypes ---------------------------------------------*/
-void enter_btn_flow_rate_create(lv_obj_t * screen, btn_t * enter_btn);
-void enter_btn_flow_rate_set_cb_ctx(btn_t * enter_btn, enter_btn_flow_rate_ratio_cb_ctx_t * enter_btn_ctx);
+void enter_btn_flow_rate_ratio_create(lv_obj_t * screen, btn_t * enter_btn);
+void enter_btn_flow_rate_ratio_set_cb_ctx(btn_t * enter_btn, enter_btn_flow_rate_ratio_cb_ctx_t * enter_btn_ctx);
 
 
 #ifdef __cplusplus

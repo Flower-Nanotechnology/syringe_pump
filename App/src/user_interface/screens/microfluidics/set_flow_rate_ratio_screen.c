@@ -299,7 +299,7 @@ static void screen_create(void)
 	back_btn_set_cb_ctx(&back_btn, &back_btn_cb_ctx);
 
 	// Enter button
-	enter_btn_flow_rate_create(screen, &enter_btn);
+	enter_btn_flow_rate_ratio_create(screen, &enter_btn);
 }
 
 

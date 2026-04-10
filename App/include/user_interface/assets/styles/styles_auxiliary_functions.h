@@ -1,6 +1,6 @@
 /*
  ******************************************************************************
- * @file           : auxiliary_functions.h
+ * @file           : styles_auxiliary_functions.h
  * @brief          : Auxiliary functions
  ******************************************************************************
  *
@@ -10,8 +10,8 @@
  ******************************************************************************
  */
 
-#ifndef INCLUDE_USER_INTERFACE_ASSETS_STYLES_AUXILIARY_FUNCTIONS_H_
-#define INCLUDE_USER_INTERFACE_ASSETS_STYLES_AUXILIARY_FUNCTIONS_H_
+#ifndef INCLUDE_USER_INTERFACE_ASSETS_STYLES_STYLES_AUXILIARY_FUNCTIONS_H_
+#define INCLUDE_USER_INTERFACE_ASSETS_STYLES_STYLES_AUXILIARY_FUNCTIONS_H_
 
 #ifdef __cplusplus
 extern "C" {
@@ -31,4 +31,4 @@ void remove_btn_style_properties(lv_style_t * style);
 }
 #endif
 
-#endif /* INCLUDE_USER_INTERFACE_ASSETS_STYLES_AUXILIARY_FUNCTIONS_H_ */
+#endif /* INCLUDE_USER_INTERFACE_ASSETS_STYLES_STYLES_AUXILIARY_FUNCTIONS_H_ */

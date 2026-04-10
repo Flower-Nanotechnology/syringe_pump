@@ -1,7 +1,7 @@
 /*
  ******************************************************************************
- * @file           : auxiliary_function.c
- * @brief          : Auxiliary functions
+ * @file           : styles_auxiliary_function.c
+ * @brief          : Styles auxiliary functions
  ******************************************************************************
  *
  * Author: Thiago Oliveira
@@ -12,7 +12,7 @@
 
 
 /* Private includes ----------------------------------------------------------*/
-#include "auxiliary_functions.h"
+#include "styles_auxiliary_functions.h"
 
 
 

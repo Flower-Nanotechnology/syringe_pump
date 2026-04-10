@@ -14,7 +14,7 @@
 /* Private includes ----------------------------------------------------------*/
 #include "solid_color_bg_styles.h"
 
-#include "auxiliary_functions.h"
+#include "styles_auxiliary_functions.h"
 #include "colors.h"
 
 
